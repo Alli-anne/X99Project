@@ -1,23 +1,26 @@
 import { imagesByCategory } from './category-images.js';
 
+import {
+  selectedImages,
+  notifySelectionChange
+} from './image-selection.js';
+
 const categories = document.querySelectorAll('input[name="category"]');
 const previewGrid = document.querySelector('.style-preview__grid');
 const previewTitle = document.querySelector('#preview-title');
 
-// Store up to two selected image objects.
-const selectedImages = [];
-
-function notifySelectionChange() {
-  document.dispatchEvent(
-    new CustomEvent('imagesselectionchange', {
-      detail: { selectedImages: [...selectedImages] }
-    })
-  );
-}
-
 function clearSelectedImages() {
-  selectedImages.length = 0;
+
+  for (let i = selectedImages.length - 1; i >= 0; i--) {
+
+    if (selectedImages[i].category !== 'uploaded') {
+      selectedImages.splice(i, 1);
+    }
+
+  }
+
   notifySelectionChange();
+
 }
 
 
@@ -145,17 +148,3 @@ const initialCategory = [...categories].find(
 if (initialCategory) {
   showImages(initialCategory.value);
 }
-
-const generateButton = document.querySelector(
-  '.vibe-page__generate-button'
-);
-
-if (generateButton) {
-  generateButton.addEventListener('click', () => {
-    sessionStorage.setItem(
-      'selectedImages',
-      JSON.stringify(selectedImages)
-    );
-  });
-}
-

@@ -1,4 +1,6 @@
 import { imagesByCategory } from './category-images.js';
+import { getUploadedImage } from './image-storage.js';
+import { selectedImages } from './image-selection.js';
 
 const designStorageKey = 'x99-generated-design';
 const fontOverridesKey = 'x99-font-overrides';
@@ -65,7 +67,9 @@ function randomItem(items) {
 }
 
 function getSelectedDesign() {
-  return JSON.parse(sessionStorage.getItem('selectedImages') || '[]');
+  return JSON.parse(
+    sessionStorage.getItem('selectedImages') || '[]'
+  );
 }
 
 function chooseDesign(options, category, selectedImages) {
@@ -153,7 +157,7 @@ function fontCssUrl(fonts) {
   return `https://fonts.googleapis.com/css2?${families.join('&')}&display=swap`;
 }
 
-function applyDesign(board, options, design) {
+async function applyDesign(board, options, design) {
   const palette = options.palettes.find((item) => item.id === design.paletteId);
   const pairing = options.fontPairings.find((item) => item.id === design.fontPairingId);
   if (!palette || !pairing) throw new Error('Saved design options are missing.');
@@ -195,22 +199,58 @@ function applyDesign(board, options, design) {
     button.style.backgroundColor = colors[roles[roleIndex]];
     button.style.color = readablePaletteColor(colors[roles[roleIndex]], colors);
   });
-
+  
   const imageContainer = board.querySelector('#editing-selected-images');
   const imageKeys = design.imageKeys || design.imageIds || [];
-  const images = imageKeys
-    .map((id) => imageLookup.get(id))
-    .filter(Boolean)
-    .map((photo) => {
+  
+  // Remove old uploaded image URLs.
+  imageContainer
+    .querySelectorAll('img[data-uploaded-url]')
+    .forEach((image) => {
+      URL.revokeObjectURL(image.src);
+    });
+  
+  const images = await Promise.all(
+    imageKeys.map(async (key) => {
+      // Check preset images first.
+      const presetPhoto = imageLookup.get(key);
+  
+      if (presetPhoto) {
+        const image = document.createElement('img');
+        image.className = 'catagory-img';
+        image.src = presetPhoto.url;
+        image.alt = presetPhoto.alt;
+        image.loading = 'lazy';
+        return image;
+      }
+  
+      // Otherwise, retrieve the uploaded image from IndexedDB.
+      const uploadedFile = await getUploadedImage(key);
+  
+      if (!uploadedFile) {
+        console.warn(`Image could not be found: ${key}`);
+        return null;
+      }
+  
+      const uploadedURL = URL.createObjectURL(uploadedFile);
+  
       const image = document.createElement('img');
       image.className = 'catagory-img';
-      image.src = photo.url;
-      image.alt = photo.alt;
+      image.src = uploadedURL;
+      image.alt = uploadedFile.name || 'User uploaded image';
       image.loading = 'lazy';
+      image.dataset.uploadedUrl = 'true';
+  
       return image;
-    });
-  imageContainer.replaceChildren(...images);
-  document.dispatchEvent(new CustomEvent('x99-design-applied', { detail: colors }));
+    })
+  );
+  
+  imageContainer.replaceChildren(...images.filter(Boolean));
+  
+  document.dispatchEvent(
+    new CustomEvent('x99-design-applied', { detail: colors })
+  );
+  
 }
 
 async function generateFromVibe() {
@@ -219,21 +259,34 @@ async function generateFromVibe() {
 
   generateButton.addEventListener('click', async (event) => {
     event.preventDefault();
-    const selectedImages = getSelectedDesign();
-    const selectedCategory =
-      document.querySelector('input[name="category"]:checked')?.value ||
-      selectedImages[0]?.category;
 
-    if (!selectedImages.length) {
+    const currentSelection = [...selectedImages];
+
+    if (!currentSelection.length) {
       alert('Choose at least one image before generating.');
       return;
     }
 
+    sessionStorage.setItem(
+      'selectedImages',
+      JSON.stringify(currentSelection)
+    );
+
+    const selectedCategory =
+      document.querySelector('input[name="category"]:checked')?.value ||
+      currentSelection[0]?.category;
+
     try {
       const options = await loadDesignOptions();
-      saveDesign(chooseDesign(options, selectedCategory, selectedImages));
+
+      saveDesign(
+        chooseDesign(options, selectedCategory, currentSelection)
+      );
+
       sessionStorage.removeItem(fontOverridesKey);
+
       window.location.href = generateButton.href;
+
     } catch (error) {
       alert(error.message);
     }
@@ -246,7 +299,7 @@ async function applySavedDesign() {
   const design = getSavedDesign();
   try {
     const options = await loadDesignOptions();
-    if (design) applyDesign(board, options, design);
+    if (design) await applyDesign(board, options, design);
     else applyFonts(board, options);
   } catch (error) {
     console.error(error);

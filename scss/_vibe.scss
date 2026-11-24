@@ -13,8 +13,9 @@
       'heading preview'
       'categories preview'
       'color preview'
+      'color upload'
       'color generate';
-    grid-template-rows: auto auto 1fr auto;
+    grid-template-rows: auto auto 1fr auto auto;
     gap: 0 62px;
     align-items: start;
     padding: 26px 40px 0;
@@ -160,6 +161,102 @@
     &:hover { transform: translateY(-3px); }
   }
   &__image { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
+
+  
+  .image-upload {
+    grid-area: upload;
+    min-width: 0;
+    margin-top: 28px;
+  
+    &__heading {
+      margin-bottom: 16px;
+    }
+  
+    &__title {
+      margin: 0 0 8px;
+      font-size: 26px;
+      font-weight: 400;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+  
+    &__description {
+      margin: 0 0 16px;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+  
+    &__input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      clip-path: inset(50%);
+    }
+  
+    &__input:focus-visible + &__button {
+      outline: 3px solid $slate;
+      outline-offset: 4px;
+    }
+  
+    &__button {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 44px;
+      padding: 10px 24px;
+      background: $taupe;
+      color: #f9f0f2;
+      box-shadow: $shadow;
+      font-size: 16px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 150ms ease;
+  
+      &:hover {
+        background: $slate;
+      }
+    }
+  
+    &__grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px 14px;
+      margin-top: 20px;
+    }
+  
+    &__tile {
+      display: block;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: $rose;
+      box-shadow: $shadow;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 150ms ease;
+  
+      &:hover {
+        transform: translateY(-3px);
+      }
+  
+      &:focus-visible {
+        outline: 3px solid $slate;
+        outline-offset: 4px;
+      }
+    }
+  
+    &__message {
+      min-height: 20px;
+      margin: 12px 0 0;
+      font-size: 14px;
+    }
+  }
+  
 }
 
 @media (max-width: 760px) {
@@ -175,7 +272,15 @@
 @media (max-width: 580px) {
   .vibe-page__main {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'heading' 'categories' 'color' 'preview' 'generate';
+  
+    grid-template-areas:
+      'heading'
+      'categories'
+      'color'
+      'preview'
+      'upload'
+      'generate';
+  
     gap: 20px;
   }
   .categories__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }

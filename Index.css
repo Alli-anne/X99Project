@@ -203,8 +203,8 @@ img {
 .vibe-page__main {
   display: grid;
   grid-template-columns: 262px minmax(0, 1fr);
-  grid-template-areas: "heading preview" "categories preview" "color preview" "color generate";
-  grid-template-rows: auto auto 1fr auto;
+  grid-template-areas: "heading preview" "categories preview" "color preview" "color upload" "color generate";
+  grid-template-rows: auto auto 1fr auto auto;
   gap: 0 62px;
   align-items: start;
   padding: 26px 40px 0;
@@ -377,6 +377,87 @@ img {
   aspect-ratio: 1;
   object-fit: cover;
 }
+.style-preview .image-upload {
+  grid-area: upload;
+  min-width: 0;
+  margin-top: 28px;
+}
+.style-preview .image-upload__heading {
+  margin-bottom: 16px;
+}
+.style-preview .image-upload__title {
+  margin: 0 0 8px;
+  font-size: 26px;
+  font-weight: 400;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+.style-preview .image-upload__description {
+  margin: 0 0 16px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.style-preview .image-upload__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+.style-preview .image-upload__input:focus-visible + .style-preview .image-upload__button {
+  outline: 3px solid #839096;
+  outline-offset: 4px;
+}
+.style-preview .image-upload__button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 24px;
+  background: #bba292;
+  color: #f9f0f2;
+  box-shadow: 8px 10px 12px rgba(0, 0, 0, 0.2);
+  font-size: 16px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+.style-preview .image-upload__button:hover {
+  background: #839096;
+}
+.style-preview .image-upload__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 14px;
+  margin-top: 20px;
+}
+.style-preview .image-upload__tile {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #d6c5c7;
+  box-shadow: 8px 10px 12px rgba(0, 0, 0, 0.2);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 150ms ease;
+}
+.style-preview .image-upload__tile:hover {
+  transform: translateY(-3px);
+}
+.style-preview .image-upload__tile:focus-visible {
+  outline: 3px solid #839096;
+  outline-offset: 4px;
+}
+.style-preview .image-upload__message {
+  min-height: 20px;
+  margin: 12px 0 0;
+  font-size: 14px;
+}
 
 @media (max-width: 760px) {
   .vibe-page__main {
@@ -406,7 +487,7 @@ img {
 @media (max-width: 580px) {
   .vibe-page__main {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "heading" "categories" "color" "preview" "generate";
+    grid-template-areas: "heading" "categories" "color" "preview" "upload" "generate";
     gap: 20px;
   }
   .categories__list {
@@ -2695,3 +2776,5 @@ body.draw-mode #edit-page div {
     animation-iteration-count: 1 !important;
   }
 }
+
+/*# sourceMappingURL=Index.css.map */
