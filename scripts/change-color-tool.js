@@ -37,7 +37,10 @@ document.addEventListener("DOMContentLoaded", () => {
     ".color-palette",
     ".palette-lock",
     ".tools-list",
-    "#draw-instruction"
+    "#draw-instruction",
+    ".fonts li",
+    "#header-font li",
+    "#body-font li"
   ];
 
   // Activate or deactivate Draw mode
@@ -154,20 +157,32 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Apply styling to selected element
   function applyStyle(property, value) {
-
+  
     if (!selectedElement) return;
-
+  
+    // Apply background color to the entire font list
+    if (
+      property === "backgroundColor" &&
+      selectedElement.matches(".fonts ul")
+    ) {
+      selectedElement.style.backgroundColor = value;
+      return;
+    }
+  
     selectedElement.style[property] = value;
-
+  
   }
 
   // Check whether an element is excluded
   function isExcluded(element) {
 
+    // Never select font-family list items
+    if (element.closest("#header-font li, #body-font li, .fonts li")) {
+      return true;
+    }
+  
     return excludedElements.some(selector => {
-
       return element.closest(selector);
-
     });
 
   }
@@ -223,7 +238,7 @@ document.addEventListener("DOMContentLoaded", () => {
   
     // Specifically detect font names
     const fontElement = target.closest(
-      "#header-font li, #body-font li"
+      ".fonts ul"
     );
   
     // Select font names first, then other content
