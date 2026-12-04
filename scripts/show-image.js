@@ -1,5 +1,8 @@
 
 function showSelectedImages() {
+  // Generated boards restore uploads from IndexedDB, not expired blob URLs.
+  // Let generate-design own that asynchronous rendering instead of racing it.
+  if (sessionStorage.getItem('x99-generated-design')) return;
   const container = document.querySelector(
     '#editing-selected-images'
   );

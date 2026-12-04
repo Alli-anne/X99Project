@@ -16,19 +16,6 @@
   }
   &__title { margin: 0 0 20px; color: #514247; font-size: clamp(30px, 4.4vw, 48px); line-height: 1.2; }
   &__overview { max-width: 690px; margin: 0 auto; color: #595155; font-size: clamp(16px, 2vw, 19px); line-height: 1.65; }
-  &__steps {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 24px;
-    margin: 36px 0;
-    padding: 0;
-    list-style: none;
-    counter-reset: step;
-    li { counter-increment: step; padding: 20px 16px; border-radius: 14px; background: #f5edef; color: #595155; }
-    li::before { content: counter(step); display: grid; place-items: center; width: 30px; height: 30px; margin: 0 auto 12px; border-radius: 50%; background: $rose; color: #514247; font-weight: 800; }
-    strong { display: block; margin-bottom: 8px; color: #514247; font-size: 17px; }
-    span { font-size: 15px; line-height: 1.6; }
-  }
   &__start {
     display: inline-block;
     margin-bottom: 36px;
@@ -44,7 +31,90 @@
 }
 
 @media (max-width: 640px) {
-  .opening-page__steps { grid-template-columns: 1fr; gap: 12px; margin: 26px 0; }
-  .opening-page__steps li { padding: 16px; }
   .opening-page__start { padding: 20px 24px; }
+}
+
+.tutorial {
+  margin-top: 40px;
+  padding: 28px;
+  border: 1px solid #e1d4d6;
+  border-radius: 24px;
+  background: #fffdfd;
+  color: #514247;
+  text-align: left;
+  [hidden] { display: none !important; }
+  &__heading {
+    margin-bottom: 24px;
+    h2 { margin: 0 0 4px; font-size: 24px; }
+    p { margin: 0; color: #6b5b60; font-size: 15px; }
+  }
+  &__slide { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: center; min-height: 320px; }
+  &__visual {
+    min-width: 0;
+    min-height: 300px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 24px;
+    padding: 24px;
+    border-radius: 16px;
+    background: #f5edef;
+    text-align: center;
+    touch-action: pan-y;
+    user-select: none;
+  }
+  &__eyebrow, &__step { font: 700 11px/1.5 Arial, sans-serif; letter-spacing: 1.5px; color: #756168; }
+  &__copy {
+    min-width: 0;
+    h3 { font-size: clamp(23px, 3vw, 29px); line-height: 1.25; margin: 10px 0 16px; }
+    p { font: 16px/1.65 Arial, sans-serif; margin: 0 0 16px; }
+    .tutorial__tip { font-size: 14px; color: #6b5b60; margin-bottom: 0; }
+  }
+  &__chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; font: 13px/1.5 Arial, sans-serif; }
+  &__chips span { padding: 6px 10px; border-radius: 20px; background: #fffdfd; }
+  &__chips .is-chosen { background: #31574d; color: white; }
+  &__mood { display: flex; gap: 10px; height: 70px; }
+  &__mood span { flex: 1; border-radius: 32px 32px 8px 8px; background: #a3c9a8; }
+  &__mood span:nth-child(2) { background: #d6c5c7; border-radius: 8px; }
+  &__mood span:nth-child(3) { background: #bba292; border-radius: 8px 32px 8px 32px; }
+  &__sample-action { align-self: center; padding: 12px 24px; border-radius: 10px; background: #31574d; color: white; font: 700 14px/1.4 Arial, sans-serif; }
+  &__swatches { display: flex; min-height: 110px; border-radius: 10px; overflow: hidden; }
+  &__swatches span { flex: 1; min-width: 0; display: grid; place-items: center; background: #31574d; color: white; font: 700 clamp(8px, 1vw, 11px)/1 Arial, sans-serif; }
+  &__swatches span:nth-child(2) { background: #a3c9a8; color: #182a23; }
+  &__swatches span:nth-child(3) { background: #e6c874; color: #182a23; }
+  &__swatches span:nth-child(4) { background: #fff8ef; color: #182a23; }
+  &__mini-labels { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; font: 12px/1.5 Arial, sans-serif; }
+  &__sample-title { font: 32px/1.1 Georgia, serif; color: #31574d; }
+  &__sample-body, &__mini-note { font: 14px/1.5 Arial, sans-serif; }
+  &__mini-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  &__mini-layout span { padding: 16px; border-radius: 8px; background: #a3c9a8; color: #31574d; font: 32px/1.2 Georgia, serif; }
+  &__mini-layout span:first-child { grid-column: 1 / -1; background: #fffdfd; }
+  &__mini-layout span:last-child { border: 2px dashed #31574d; }
+  &__exports { display: flex; justify-content: center; gap: 10px; }
+  &__exports span { flex: 1; font-size: 36px; color: #31574d; }
+  &__exports small { display: block; font: 12px/1.5 Arial, sans-serif; margin-top: 8px; }
+  &__start { display: inline-block; padding: 12px 18px; background: #31574d; color: white; text-decoration: none; border-radius: 8px; font: 700 15px/1.5 Arial, sans-serif; }
+  &__controls { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 24px; padding-top: 20px; border-top: 1px solid #e7dcde; }
+  &__controls > button { min-width: 88px; min-height: 44px; padding: 10px 14px; border: 1px solid #d6c5c7; border-radius: 10px; background: #f5edef; color: #514247; font: 700 14px/1.4 Arial, sans-serif; }
+  &__controls > button:disabled { opacity: .45; cursor: default; }
+  &__controls > .tutorial__next { background: #514247; color: white; border-color: #514247; }
+  &__count { margin: 0; text-align: center; font: 13px/1.4 Arial, sans-serif; }
+  &__dots { display: flex; justify-content: center; }
+  &__dots button { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; background: transparent; }
+  &__dots button::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #cbb9bd; }
+  &__dots button[aria-current]::before { background: #514247; width: 18px; border-radius: 6px; }
+}
+
+@media (max-width: 640px) {
+  .tutorial {
+    padding: 20px 16px;
+    margin-top: 28px;
+    &__slide { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    &__visual { min-height: 210px; padding: 20px 16px; gap: 16px; }
+    &__copy { min-height: 275px; }
+    &__controls { flex-wrap: wrap; gap: 8px; }
+    &__progress { order: -1; flex: 1 0 100%; }
+    &__dots button { width: 36px; height: 36px; }
+    &__controls > button { flex: 1; }
+  }
 }

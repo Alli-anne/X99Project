@@ -15,11 +15,67 @@
         <a class="opening-page__start" href="vibe.html">Start Designing <span aria-hidden="true">→</span></a>
         <h1 class="opening-page__title">Find your website’s style.</h1>
         <p class="opening-page__overview">Easy Design helps you plan the look and feel of a website before you start coding. Turn your inspiration into a design board with colors, fonts, images, and buttons that you can make your own.</p>
-        <ol class="opening-page__steps" aria-label="How Easy Design works">
-            <li><strong>Choose your inspiration</strong><span>Pick a style, a main color, and images you like.</span></li>
-            <li><strong>Make it your own</strong><span>Generate a starting design, then adjust the colors, fonts, elements, and layout.</span></li>
-            <li><strong>Bring it to your website</strong><span>Share your board, save it as a PDF, or create a fill-in-the-blank prompt for your coding assistant.</span></li>
-        </ol>
+        <section class="tutorial" aria-labelledby="tutorial-title" aria-roledescription="carousel">
+            <header class="tutorial__heading">
+                <h2 id="tutorial-title">A quick tour</h2>
+                <p>From an idea to a design you can build.</p>
+            </header>
+            <div class="tutorial__slides" id="tutorial-slides">
+                <article class="tutorial__slide" role="group" aria-roledescription="slide" aria-label="1 of 5">
+                    <div class="tutorial__visual" aria-hidden="true">
+                        <span class="tutorial__eyebrow">YOUR INSPIRATION</span>
+                        <div class="tutorial__chips"><span class="is-chosen">Modern ✓</span><span>Organic</span><span>Playful</span></div>
+                        <div class="tutorial__mood"><span></span><span></span><span></span></div>
+                        <span class="tutorial__sample-action">Generate →</span>
+                    </div>
+                    <div class="tutorial__copy"><span class="tutorial__step">01 / GET INSPIRED</span><h3>Choose a starting point.</h3><p>Tap <strong>Start Designing</strong>, pick a style, choose your main color, and select images you like. Then tap <strong>Generate</strong> to get your first design board.</p><p class="tutorial__tip">The colors and fonts are chosen for you, so you can start with something ready to edit.</p></div>
+                </article>
+                <article class="tutorial__slide" role="group" aria-roledescription="slide" aria-label="2 of 5" hidden>
+                    <div class="tutorial__visual" aria-hidden="true">
+                        <span class="tutorial__eyebrow">YOUR COLOR PALETTE</span>
+                        <div class="tutorial__swatches"><span>#31574D</span><span>#A3C9A8</span><span>#E6C874</span><span>#FFF8EF</span></div>
+                        <div class="tutorial__mini-labels"><span>Keep what you love</span><span>↻ Try another mix</span></div>
+                    </div>
+                    <div class="tutorial__copy"><span class="tutorial__step">02 / FIND YOUR COLORS</span><h3>Keep your favorites. Try the rest.</h3><p>Lock colors you want to keep, then use the refresh arrow to try a new mix. Unlock a color to change it, or use its grab handle to change the order.</p><p class="tutorial__tip">Use + and − to choose between three and five colors. Watch for the contrast warning when colors are hard to read together.</p></div>
+                </article>
+                <article class="tutorial__slide" role="group" aria-roledescription="slide" aria-label="3 of 5" hidden>
+                    <div class="tutorial__visual" aria-hidden="true">
+                        <span class="tutorial__eyebrow">MAKE IT FEEL LIKE YOU</span>
+                        <span class="tutorial__sample-title">A fresh perspective.</span><span class="tutorial__sample-body">Small details. A style of your own.</span>
+                        <span class="tutorial__sample-action">Your button</span>
+                    </div>
+                    <div class="tutorial__copy"><span class="tutorial__step">03 / STYLE THE DETAILS</span><h3>Try fonts and button styles.</h3><p>Use the arrows beside <strong>Header Font</strong> and <strong>Body Font</strong> to try different fonts. Tap a font sample or button to open its settings on the right.</p><p class="tutorial__tip">Choose colors from your palette. For buttons, you can also adjust padding, text size, and the font.</p></div>
+                </article>
+                <article class="tutorial__slide" role="group" aria-roledescription="slide" aria-label="4 of 5" hidden>
+                    <div class="tutorial__visual" aria-hidden="true">
+                        <span class="tutorial__eyebrow">ARRANGE YOUR BOARD</span>
+                        <div class="tutorial__mini-layout"><span>Aa</span><span>＋</span><span>↔</span></div>
+                        <span class="tutorial__mini-note">Text · Buttons · Shapes · Images</span>
+                    </div>
+                    <div class="tutorial__copy"><span class="tutorial__step">04 / MAKE ROOM FOR IDEAS</span><h3>Build your own layout.</h3><p>Turn on <strong>Arrange layout</strong> with the four-arrow tool to move pieces around. Use <strong>Add elements</strong> to add text, buttons, or shapes.</p><p class="tutorial__tip">Turn Arrange off when you’re done moving things. The little “i” beside each tool explains what it does.</p></div>
+                </article>
+                <article class="tutorial__slide" role="group" aria-roledescription="slide" aria-label="5 of 5" hidden>
+                    <div class="tutorial__visual" aria-hidden="true">
+                        <span class="tutorial__eyebrow">READY TO BUILD</span>
+                        <div class="tutorial__exports"><span>↓<small>Save a PDF</small></span><span>↗<small>Share a link</small></span><span>✦<small>Coding prompt</small></span></div>
+                    </div>
+                    <div class="tutorial__copy"><span class="tutorial__step">05 / TAKE IT WITH YOU</span><h3>Turn your board into a starting brief.</h3><p>Tap <strong>Finished</strong> to see your final board. Download a PDF, share the design, or use <strong>AI</strong> to create a fill-in-the-blank prompt for your coding assistant.</p><a class="tutorial__start" href="vibe.html">Try it yourself <span aria-hidden="true">→</span></a></div>
+                </article>
+            </div>
+            <nav class="tutorial__controls" aria-label="Tutorial slides" hidden>
+                <button type="button" class="tutorial__back" aria-controls="tutorial-slides" disabled>← Back</button>
+                <div class="tutorial__progress"><p class="tutorial__count" aria-live="polite" aria-atomic="true">Step 1 of 5</p><div class="tutorial__dots" aria-label="Choose a tutorial step">
+                    <button type="button" aria-label="Step 1: Choose inspiration" aria-current="step"></button>
+                    <button type="button" aria-label="Step 2: Choose colors"></button>
+                    <button type="button" aria-label="Step 3: Fonts and buttons"></button>
+                    <button type="button" aria-label="Step 4: Arrange your layout"></button>
+                    <button type="button" aria-label="Step 5: Finish and share"></button>
+                </div></div>
+                <button type="button" class="tutorial__next" aria-controls="tutorial-slides">Next →</button>
+            </nav>
+        </section>
+        <p style="text-align:center"><a href="reset.html">Reset saved project</a></p>
     </main>
+    <script type="module" src="scripts/tutorial.js"></script>
 </body>
 </html>

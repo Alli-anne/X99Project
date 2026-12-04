@@ -1,3 +1,4 @@
+import { reorderUnlocked } from './palette-order.js';
 const paletteKey = 'x99-palette-colors';
 const locksKey = 'x99-palette-locks';
 const extrasKey = 'x99-palette-extra-colors';
@@ -52,7 +53,7 @@ function applyPaletteOrder() {
   ]));
   readPaletteOrder().forEach((role) => {
     const slot = slots.get(role);
-    if (slot) palette.insertBefore(slot, refresh);
+    if (slot) { palette.insertBefore(slot, refresh); slots.delete(role); }
   });
   [...slots.values()].forEach((slot) => {
     if (slot.parentElement === palette) palette.insertBefore(slot, refresh);
@@ -114,7 +115,7 @@ Object.entries(readExtraColors()).forEach(([role, color]) => {
   const slot = document.createElement('div');
   slot.className = 'palette-slot';
   slot.dataset.extraColor = role;
-  slot.innerHTML = `<button class="palette-swatch palette-swatch--extra" type="button" data-color-role="${role}" aria-label="Change extra color">${color.replace('#', '')}</button><button class="palette-lock" type="button" data-lock-role="${role}" aria-label="Lock extra color" aria-pressed="false">🔓</button>`;
+  slot.innerHTML = `<button class="palette-swatch palette-swatch--extra" type="button" data-color-role="${role}" aria-label="Change extra color">${color.replace('#', '')}</button><button class="palette-lock" type="button" data-lock-role="${role}" aria-label="Lock extra color" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 7-2"></path></svg></button>`;
   document.querySelector('.color-palette')?.insertBefore(slot, document.querySelector('#refresh-palette'));
 });
 swatches = [...document.querySelectorAll('.palette-swatch[data-color-role]')];
@@ -209,7 +210,7 @@ let paletteHistory = readHistory(paletteHistoryKey);
 let paletteFuture = readHistory(`${paletteHistoryKey}-future`);
 
 function paletteSnapshot() {
-  return { palette: readPalette(), extras: readExtraColors(), locks: readLocks(), count: paletteCount, buttonRoles: readButtonColorRoles(), order: readPaletteOrder() };
+  return { palette: readPalette() || Object.fromEntries(roles.map(role => [role, '#' + (document.querySelector(`[data-color-role="${role}"]`)?.textContent.trim().replace('#', '') || fallbackPalettes[0][role].slice(1))])), extras: readExtraColors(), locks: readLocks(), count: paletteCount, buttonRoles: readButtonColorRoles(), order: readPaletteOrder() };
 }
 
 function saveHistory() {
@@ -225,7 +226,9 @@ function saveHistory() {
 }
 
 function recordPaletteChange() {
-  paletteHistory.push(paletteSnapshot());
+  const snapshot = paletteSnapshot();
+  paletteHistory.push(snapshot);
+  if (!readPalette()) sessionStorage.setItem(paletteKey, JSON.stringify(snapshot.palette));
   paletteFuture = [];
   saveHistory();
 }
@@ -236,6 +239,8 @@ function syncLockState() {
     const locked = Boolean(locks[swatch.dataset.colorRole]);
     swatch.classList.toggle('is-locked', locked);
     swatch.setAttribute('aria-disabled', String(locked));
+    const handle = swatch.parentElement.querySelector('.palette-drag-handle');
+    if (handle) { handle.disabled = locked; handle.title = locked ? 'Unlock this color to move it' : 'Drag to reorder, or use left and right arrow keys'; }
   });
   lockButtons.forEach((button) => {
     const locked = Boolean(locks[button.dataset.lockRole]);
@@ -326,122 +331,98 @@ function randomPalette() {
 swatches.forEach(bindSwatch);
 
 function bindPaletteDragging() {
-  const slots = [...document.querySelectorAll('.palette-slot')];
-  slots.forEach((slot) => {
+  const palette = document.querySelector('.color-palette');
+  const getSlots = () => [...palette.querySelectorAll('.palette-slot')];
+  const getOrder = () => getSlots().map(slot => slot.querySelector('[data-color-role]').dataset.colorRole);
+  const displayOrder = order => {
+    if (order.join() === getOrder().join()) return;
+    const positions = new Map(getSlots().map(slot => [slot, slot.getBoundingClientRect().left]));
+    const nodes = new Map(getSlots().map(slot => [slot.querySelector('[data-color-role]').dataset.colorRole, slot]));
+    order.forEach(role => palette.insertBefore(nodes.get(role), refreshButton));
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      nodes.forEach(node => {
+        if (node.classList.contains('is-dragging')) return;
+        const delta = positions.get(node) - node.getBoundingClientRect().left;
+        if (delta) node.animate([{ transform: `translateX(${delta}px)` }, { transform: 'translateX(0)' }], { duration: 160, easing: 'ease-out' });
+      });
+    }
+  };
+  getSlots().forEach(slot => {
     if (slot.dataset.dragBound) return;
     slot.dataset.dragBound = 'true';
     const swatch = slot.querySelector('[data-color-role]');
-    const role = swatch?.dataset.colorRole;
+    const role = swatch.dataset.colorRole;
     const handle = document.createElement('button');
     handle.type = 'button';
     handle.className = 'palette-drag-handle';
-    handle.draggable = true;
-    handle.textContent = '⋮⋮';
-    handle.title = 'Drag to move this color';
-    handle.setAttribute('aria-label', 'Move color');
+    handle.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M8 8l-4 4 4 4m8-8 4 4-4 4"/></svg>';
+    handle.setAttribute('aria-label', `Move ${role} color`);
+    handle.title = 'Drag to reorder, or use left and right arrow keys';
     slot.prepend(handle);
-    swatch.draggable = true;
-    const startPaletteDrag = (event) => {
-      if (readLocks()[role]) {
-        event.preventDefault();
-        return;
-      }
-      slot.classList.add('is-dragging');
-      event.dataTransfer.effectAllowed = 'move';
-      event.dataTransfer.setData('text/plain', role || '');
-      event.dataTransfer.setData('application/x99-palette-reorder', 'true');
-    };
-    handle.addEventListener('dragstart', startPaletteDrag);
-    swatch.addEventListener('dragstart', startPaletteDrag);
-    handle.addEventListener('dragend', () => slot.classList.remove('is-dragging'));
-    swatch.addEventListener('dragend', () => slot.classList.remove('is-dragging'));
-    slot.addEventListener('dragover', (event) => event.preventDefault());
-    slot.addEventListener('drop', (event) => {
-      event.preventDefault();
-      const fromRole = event.dataTransfer.getData('text/plain');
-      const fromSlot = document.querySelector(`[data-color-role="${fromRole}"]`)?.closest('.palette-slot');
-      if (!fromSlot || fromSlot === slot) return;
-      if (event.dataTransfer.getData('application/x99-palette-reorder') === 'true') {
-        if (readLocks()[fromRole] || readLocks()[role]) return;
-        recordPaletteChange();
-        const rect = slot.getBoundingClientRect();
-        const insertBefore = event.clientX < rect.left + rect.width / 2;
-        slot.parentElement.insertBefore(fromSlot, insertBefore ? slot : slot.nextSibling);
-        savePaletteOrder();
-        return;
-      }
+    let suppressClick = false;
+    slot.addEventListener('click', event => {
+      if (suppressClick) { event.preventDefault(); event.stopImmediatePropagation(); suppressClick = false; }
+    }, true);
+    slot.addEventListener('dragstart', event => event.preventDefault());
+    slot.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || readLocks()[role] || !event.target.closest('.palette-drag-handle, .palette-swatch')) return;
+      event.stopPropagation();
+      const original = getOrder();
+      const cells = getSlots().map(node => node.getBoundingClientRect());
+      const origin = slot.getBoundingClientRect();
+      const startX = event.clientX;
+      let dragging = false;
+      const target = event.target.closest('button');
+      const move = next => {
+        if (!dragging && Math.abs(next.clientX - startX) < 5) return;
+        if (!dragging) {
+          dragging = true;
+          target.setPointerCapture(event.pointerId);
+          slot.classList.add('is-dragging');
+          palette.classList.add('is-reordering');
+        }
+        next.preventDefault();
+        const index = cells.reduce((nearest, cell, i) =>
+          Math.abs(next.clientX - (cell.left + cell.width / 2)) < Math.abs(next.clientX - (cells[nearest].left + cells[nearest].width / 2)) ? i : nearest, 0);
+        displayOrder(reorderUnlocked(getOrder(), role, index, readLocks()));
+        // Keep the picked-up color under the pointer as its neighbors shift.
+        slot.style.transform = '';
+        const current = slot.getBoundingClientRect();
+        slot.style.transform = `translateX(${origin.left + next.clientX - startX - current.left}px)`;
+      };
+      const end = next => {
+        document.removeEventListener('pointermove', move);
+        document.removeEventListener('pointerup', end);
+        document.removeEventListener('pointercancel', end);
+        if (target.hasPointerCapture(event.pointerId)) target.releasePointerCapture(event.pointerId);
+        slot.classList.remove('is-dragging');
+        palette.classList.remove('is-reordering');
+        slot.style.transform = '';
+        if (!dragging) return;
+        suppressClick = true;
+        setTimeout(() => { suppressClick = false; }, 0);
+        if (next.type === 'pointercancel') { displayOrder(original); return; }
+        if (getOrder().join() !== original.join()) { recordPaletteChange(); savePaletteOrder(); }
+      };
+      document.addEventListener('pointermove', move, { passive: false });
+      document.addEventListener('pointerup', end);
+      document.addEventListener('pointercancel', end);
+    });
+    handle.addEventListener('keydown', event => {
+      if (!['ArrowLeft', 'ArrowRight'].includes(event.key) || readLocks()[role]) return;
+      event.preventDefault(); event.stopPropagation();
+      const order = getOrder();
+      let index = order.indexOf(role) + (event.key === 'ArrowLeft' ? -1 : 1);
+      while (index >= 0 && index < order.length && readLocks()[order[index]]) index += event.key === 'ArrowLeft' ? -1 : 1;
+      if (index < 0 || index >= order.length) return;
       recordPaletteChange();
-      const toRole = slot.querySelector('[data-color-role]')?.dataset.colorRole;
-      const palette = readPalette() || {};
-      const extras = readExtraColors();
-      const getColor = (role) => roles.includes(role) ? palette[role] : extras[role];
-      const fromColor = getColor(fromRole);
-      const toColor = getColor(toRole);
-      if (!fromColor || !toColor) return;
-      if (roles.includes(fromRole)) palette[fromRole] = toColor;
-      else extras[fromRole] = toColor;
-      if (roles.includes(toRole)) palette[toRole] = fromColor;
-      else extras[toRole] = fromColor;
-      sessionStorage.setItem(paletteKey, JSON.stringify(palette));
-      sessionStorage.setItem(extrasKey, JSON.stringify(extras));
-      applyPalette(palette);
+      displayOrder(reorderUnlocked(order, role, index, readLocks()));
+      savePaletteOrder(); handle.focus();
     });
   });
 }
 
 bindPaletteDragging();
-
-function setupButtonColorPicker() {
-  const buttons = [...document.querySelectorAll('.button-div .btn')];
-  if (!buttons.length) return;
-  const picker = document.createElement('div');
-  picker.className = 'button-color-popover';
-  picker.hidden = true;
-  picker.setAttribute('role', 'dialog');
-  picker.setAttribute('aria-label', 'Choose button color');
-  document.body.append(picker);
-  let activeButton = null;
-  const close = () => { picker.hidden = true; activeButton = null; };
-  buttons.forEach((button, index) => {
-    button.addEventListener('click', (event) => {
-      if (document.querySelector('#edit-page')?.classList.contains('layout-mode')) return;
-      event.stopPropagation();
-      activeButton = button;
-      const styleSettings = picker.querySelector('#button-style-popout');
-      picker.replaceChildren();
-      const colors = { ...(readPalette() || fallbackPalettes[0]), ...readExtraColors() };
-      Object.entries(colors).forEach(([role, color]) => {
-        const option = document.createElement('button');
-        option.type = 'button';
-        option.className = 'button-color-option';
-        option.style.backgroundColor = color;
-        option.style.color = blackOrWhite(color);
-        option.textContent = color.replace('#', '');
-        option.setAttribute('aria-label', `Use ${color} for button`);
-        option.addEventListener('click', () => {
-          recordPaletteChange();
-          const selected = readButtonColorRoles();
-          selected[index] = role;
-          sessionStorage.setItem(buttonColorRolesKey, JSON.stringify(selected));
-          applyPalette(readPalette() || fallbackPalettes[0]);
-          if (!picker.dataset.docked) close();
-        });
-        picker.append(option);
-      });
-      if (styleSettings) picker.append(styleSettings);
-      const rect = button.getBoundingClientRect();
-      picker.style.left = `${Math.min(window.innerWidth - 220, Math.max(8, rect.left))}px`;
-      picker.style.top = `${Math.min(window.innerHeight - 80, rect.bottom + 8)}px`;
-      picker.hidden = false;
-    });
-  });
-  document.addEventListener('click', (event) => {
-    if (picker.dataset.docked) return;
-    if (activeButton && !picker.contains(event.target) && !event.target.closest('.button-div .btn')) close();
-  });
-}
-
-setupButtonColorPicker();
 
 addColorButton?.addEventListener('click', () => {
   if (paletteCount >= 5) return;
@@ -452,7 +433,7 @@ addColorButton?.addEventListener('click', () => {
     const color = readPalette()?.background || '#FFFFFF';
     const slot = document.createElement('div');
     slot.className = 'palette-slot';
-    slot.innerHTML = `<button class="palette-swatch palette-swatch--teal" type="button" data-color-role="background" aria-label="Change background color">${color.replace('#', '')}</button><button class="palette-lock" type="button" data-lock-role="background" aria-label="Lock background color" aria-pressed="false">🔓</button>`;
+    slot.innerHTML = `<button class="palette-swatch palette-swatch--teal" type="button" data-color-role="background" aria-label="Change background color">${color.replace('#', '')}</button><button class="palette-lock" type="button" data-lock-role="background" aria-label="Lock background color" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 7-2"></path></svg></button>`;
     document.querySelector('.color-palette')?.insertBefore(slot, document.querySelector('#refresh-palette'));
     swatches = [...document.querySelectorAll('.palette-swatch[data-color-role]')];
     lockButtons = [...document.querySelectorAll('.palette-lock[data-lock-role]')];
@@ -470,7 +451,7 @@ addColorButton?.addEventListener('click', () => {
   const slot = document.createElement('div');
   slot.className = 'palette-slot';
   slot.dataset.extraColor = role;
-  slot.innerHTML = `<button class="palette-swatch palette-swatch--extra" type="button" data-color-role="${role}" aria-label="Change extra color">${extraColor.replace('#', '')}</button><button class="palette-lock" type="button" data-lock-role="${role}" aria-label="Lock extra color" aria-pressed="false">🔓</button>`;
+  slot.innerHTML = `<button class="palette-swatch palette-swatch--extra" type="button" data-color-role="${role}" aria-label="Change extra color">${extraColor.replace('#', '')}</button><button class="palette-lock" type="button" data-lock-role="${role}" aria-label="Lock extra color" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 7-2"></path></svg></button>`;
   document.querySelector('.color-palette')?.insertBefore(slot, document.querySelector('#refresh-palette'));
   sessionStorage.setItem(extrasKey, JSON.stringify({ ...readExtraColors(), [role]: extraColor }));
   savePaletteOrder();
@@ -520,7 +501,7 @@ saveHistory();
 const undoControl = document.querySelector('#undo');
 const redoControl = document.querySelector('#redo');
 function restorePaletteSnapshot(snapshot) {
-  sessionStorage.setItem(paletteKey, JSON.stringify(snapshot.palette || {}));
+  sessionStorage.setItem(paletteKey, JSON.stringify({ ...fallbackPalettes[0], ...(snapshot.palette || paletteSnapshot().palette) }));
   sessionStorage.setItem(extrasKey, JSON.stringify(snapshot.extras || {}));
   sessionStorage.setItem(locksKey, JSON.stringify(snapshot.locks || {}));
   sessionStorage.setItem(paletteCountKey, String(clampPaletteCount(snapshot.count)));

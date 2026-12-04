@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reset project · Easy Design</title>
+  <link rel="stylesheet" href="Index.css">
+  <style>
+    .reset-card { max-width: 620px; margin: 40px auto; padding: 32px; background: #fffdfd; border-radius: 18px; font: 18px/1.6 Arial, sans-serif; color: #292727; }
+    .reset-card h1 { font-size: 30px; }
+    .reset-card button, .reset-card a { display: inline-block; margin-top: 16px; padding: 14px 22px; border: 0; border-radius: 10px; background: #bca292; color: #fff; font: 600 17px Arial, sans-serif; cursor: pointer; text-decoration: none; }
+    .reset-card [hidden] { display: none; }
+  </style>
+</head>
+<body class="page">
+  <main class="reset-card">
+    <h1>Start fresh</h1>
+    <p>Clear this browser’s saved design, uploaded images, colors, fonts, layout, and tool settings. Your project files and code will stay intact.</p>
+    <button id="reset-project" type="button">Clear saved project data</button>
+    <p id="reset-status" role="status" aria-live="polite"></p>
+    <a id="reset-done" href="opening.html" hidden>Open Easy Design</a>
+  </main>
+  <script type="module" src="scripts/reset-project.js"></script>
+</body>
+</html>

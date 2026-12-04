@@ -1,3 +1,5 @@
+import { applyElementStyles } from './element-styles.js';
+const fallbackFinalColors = Object.fromEntries(['primary', 'secondary', 'accent', 'background'].map((role, index) => [role, '#' + (document.querySelectorAll('#final-page .palette-swatch')[index]?.textContent.trim().replace('#', '') || 'FFFFFF')]));
 
 function getSavedSettings(key) {
   try {
@@ -70,7 +72,8 @@ function applyFinalStyles() {
   );
 
   const savedPalette = getSessionSettings('x99-palette-colors')
-    || document.querySelector('#final-page')?.designColors || {};
+    || document.querySelector('#final-page')?.designColors
+    || fallbackFinalColors;
   const extraColors = getSessionSettings('x99-palette-extra-colors') || {};
   const paletteOrder = getSessionSettings('x99-palette-order') || [];
   const paletteCount = Math.min(5, Math.max(3, Number(getSessionSettings('x99-palette-count')) || 4));
@@ -101,10 +104,11 @@ function applyFinalStyles() {
 
   buttons.forEach((button, index) => {
     const role = buttonRoles[index] || ['primary', 'secondary', 'accent'][index % 3];
-    if (!buttonColors[role]) return;
-    button.style.backgroundColor = buttonColors[role];
-    button.style.color = readableTextColor(buttonColors[role]);
-    if (buttonStyle.padding) button.style.padding = `${buttonStyle.padding}px 12px`;
+    if (buttonColors[role]) {
+      button.style.backgroundColor = buttonColors[role];
+      button.style.color = readableTextColor(buttonColors[role]);
+    }
+    if (Number.isFinite(buttonStyle.padding)) button.style.padding = `${buttonStyle.padding}px`;
     if (buttonStyle.size) button.style.fontSize = `${buttonStyle.size}px`;
     if (buttonStyle.font) button.style.fontFamily = buttonStyle.font;
     if (buttonStyle.color) button.style.color = buttonStyle.color;
@@ -214,7 +218,7 @@ function applySavedLayout() {
     const position = saved.positions?.[key];
     if (position) element.style.transform = `translate(${position.x}px, ${position.y}px)`;
   });
-  ['project-name', 'color-palette', 'accessibility-warning'].forEach((id) => {
+  ['project-name', 'accessibility-warning'].forEach((id) => {
     const position = saved.positions?.[id];
     const element = findPart(id);
     if (position && element) element.style.transform = `translate(${position.x}px, ${position.y}px)`;
@@ -225,6 +229,7 @@ function applySavedLayout() {
 function initializeFinalStyles() {
   applyFinalStyles();
   applySavedLayout();
+  applyElementStyles();
 
   const imageContainer = document.querySelector(
     '#editing-selected-images'
@@ -246,10 +251,12 @@ else initializeFinalStyles();
 document.addEventListener('x99-design-applied', () => {
   applyFinalStyles();
   applySavedLayout();
+  applyElementStyles();
 });
 
 // Also respond to the custom image-loaded event.
 document.addEventListener('finalimagesloaded', () => {
   applyFinalStyles();
   applySavedLayout();
+  applyElementStyles();
 });

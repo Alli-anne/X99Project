@@ -38,7 +38,8 @@ toolbar.querySelectorAll('.tools[data-help]').forEach(tool => {
     help.hidden = false;
     const rect = row.getBoundingClientRect();
     help.style.left = `${Math.max(8, Math.min(rect.right + 8, window.innerWidth - help.offsetWidth - 8))}px`;
-    help.style.top = `${Math.max(8, Math.min(rect.top, window.innerHeight - help.offsetHeight - 8))}px`;
+    const top = window.matchMedia('(max-width: 640px)').matches ? rect.bottom + 12 : rect.top;
+    help.style.top = `${Math.max(8, Math.min(top, window.innerHeight - help.offsetHeight - 8))}px`;
   }
   row.addEventListener('pointerenter', showHelp);
   row.addEventListener('pointerleave', () => {

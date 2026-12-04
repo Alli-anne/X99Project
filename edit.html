@@ -14,16 +14,16 @@
       <section id="edit-page">
         <h2 id="project-name" contenteditable="true" role="textbox" aria-label="Project name">Project Name</h2>
         <div class="color-palette" aria-label="Project color palette">
-          <div class="palette-slot"><button class="palette-swatch palette-swatch--cream" type="button" data-color-role="primary" aria-label="Change primary color">DDD8C4</button><button class="palette-lock" type="button" data-lock-role="primary" aria-label="Unlock primary color" aria-pressed="true">🔒</button></div>
-          <div class="palette-slot"><button class="palette-swatch palette-swatch--mint" type="button" data-color-role="secondary" aria-label="Change secondary color">A3C9A8</button><button class="palette-lock" type="button" data-lock-role="secondary" aria-label="Lock secondary color" aria-pressed="false">🔓</button></div>
-          <div class="palette-slot"><button class="palette-swatch palette-swatch--sage" type="button" data-color-role="accent" aria-label="Change accent color">84B59F</button><button class="palette-lock" type="button" data-lock-role="accent" aria-label="Lock accent color" aria-pressed="false">🔓</button></div>
-          <div class="palette-slot"><button class="palette-swatch palette-swatch--teal" type="button" data-color-role="background" aria-label="Change background color">69A297</button><button class="palette-lock" type="button" data-lock-role="background" aria-label="Lock background color" aria-pressed="false">🔓</button></div>
+          <div class="palette-slot"><button class="palette-swatch palette-swatch--cream" type="button" data-color-role="primary" aria-label="Change primary color">DDD8C4</button><button class="palette-lock" type="button" data-lock-role="primary" aria-label="Unlock primary color" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg></button></div>
+          <div class="palette-slot"><button class="palette-swatch palette-swatch--mint" type="button" data-color-role="secondary" aria-label="Change secondary color">A3C9A8</button><button class="palette-lock" type="button" data-lock-role="secondary" aria-label="Lock secondary color" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 7-2"></path></svg></button></div>
+          <div class="palette-slot"><button class="palette-swatch palette-swatch--sage" type="button" data-color-role="accent" aria-label="Change accent color">84B59F</button><button class="palette-lock" type="button" data-lock-role="accent" aria-label="Lock accent color" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 7-2"></path></svg></button></div>
+          <div class="palette-slot"><button class="palette-swatch palette-swatch--teal" type="button" data-color-role="background" aria-label="Change background color">69A297</button><button class="palette-lock" type="button" data-lock-role="background" aria-label="Lock background color" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 7-2"></path></svg></button></div>
           <button class="refresh-button" id="refresh-palette" type="button" aria-label="Try a different palette">⟳</button>
           <div class="palette-count-controls" aria-label="Change number of colors"><button id="palette-add" type="button" aria-label="Add color">+</button><button id="palette-remove" type="button" aria-label="Remove color">−</button></div>
           <fieldset id="button-style-popout" class="button-style-popout" hidden>
             <legend>Button style</legend>
             <label for="button-padding">Padding <output id="button-padding-value">18px</output></label>
-            <input id="button-padding" type="range" min="8" max="48" value="18">
+            <input id="button-padding" type="range" min="0" max="48" step="1" value="18">
             <label for="button-font-size">Text size <output id="button-font-size-value">32px</output></label>
             <input id="button-font-size" type="range" min="12" max="48" value="32">
             <label for="button-font-family">Font</label>
@@ -71,10 +71,10 @@
       <details id="edit-tools" open>
         <summary class="tools-toggle" aria-label="Toggle editing tools" title="Show or hide editing tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L20 7a2.1 2.1 0 0 0-3-3L5 16z" /></svg></summary>
         <div class="tools-list" role="group" aria-label="Editing tools">
-          <button class="tools" id="draw" type="button" aria-label="Style colors" data-help="Select this tool, then click text, a button, or another element to change its background and text colors.">
+          <button class="tools" id="draw" type="button" aria-label="Style &amp; Color" data-help="Click any element to edit it here. Change colors, text, and button settings in one place.">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6 4 4M10 14 20 4a2.1 2.1 0 0 0-3-3L7 11zM10 14c0 4-3 6-7 6 2-2 0-5 4-6" /></svg>
           </button>
-          <button class="tools" id="shapes" type="button" aria-label="Add elements" data-help="Add shapes, text, and buttons to your design. Select an added element to customize it.">
+          <button class="tools" id="shapes" type="button" aria-label="Add elements" data-help="Add images, shapes, text, and buttons to your design. Select an added element to customize it.">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="12" height="12" rx="2" /><path d="M17 12v9m-4.5-4.5h9" /></svg>
           </button>
           <button class="tools" id="colors" type="button" aria-label="Image colors" data-help="Add a color overlay to your images, adjust its opacity, or clear the tint.">

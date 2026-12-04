@@ -1,14 +1,21 @@
+import { saveUploadedImage, getUploadedImage } from './image-storage.js';
 // Keep added elements with this tab's project, including on the final page.
 const board = document.querySelector('#edit-page, #final-page');
 const trigger = document.querySelector('#shapes');
 const storageKey = 'x99-shape-elements';
-const types = { rectangle: 'Rectangle', circle: 'Circle', triangle: 'Triangle', line: 'Line', text: 'Text', button: 'Button' };
+const types = { rectangle: 'Rectangle', circle: 'Circle', triangle: 'Triangle', line: 'Line', text: 'Text', button: 'Button', image: 'Image' };
 const hasText = item => item && ['text', 'button'].includes(item.type);
 let elements = [];
 try {
   const saved = JSON.parse(sessionStorage.getItem(storageKey) || '[]');
   if (Array.isArray(saved)) elements = saved.filter(item => item && types[item.type]);
 } catch { /* A new project starts with no added elements. */ }
+
+let selectForStyling = () => {};
+let styleAddedElement = () => {};
+const imageLoads = [];
+export const selectAddedElement = node => selectForStyling(node);
+export const updateAddedElement = (node, property, value) => styleAddedElement(node, property, value);
 
 if (board) {
   const area = document.createElement('div');
@@ -17,6 +24,8 @@ if (board) {
   board.append(area);
   let selectedId = null;
   let panel;
+  let settings;
+  const imageURLs = new Map();
   const save = () => sessionStorage.setItem(storageKey, JSON.stringify(elements));
   const selected = () => elements.find(item => item.id === selectedId);
 
@@ -25,8 +34,11 @@ if (board) {
     node.style.width = `${item.size}px`;
     node.style.height = `${item.type === 'line' ? 12 : item.size}px`;
     node.style.transform = `translate(${item.x}px, ${item.y}px)`;
+    if (item.type === 'image') node.style.height = 'auto';
     if (hasText(item)) {
       node.style.height = 'auto';
+      if (item.backgroundColor) node.style.backgroundColor = item.backgroundColor;
+      node.style.fontFamily = item.fontFamily || 'inherit';
       node.style.fontSize = `${item.fontSize ?? 24}px`;
       node.style.color = item.type === 'text' ? item.color : (item.textColor || '#ffffff');
       node.style.padding = item.type === 'button' ? `${item.padding ?? 16}px` : '0';
@@ -41,20 +53,22 @@ if (board) {
       node.classList.toggle('is-selected', node.dataset.elementId === id);
     });
     const item = selected();
-    panel.querySelector('fieldset').disabled = !item;
-    panel.querySelector('.element-text-settings').hidden = !hasText(item);
-    panel.querySelector('.element-button-settings').hidden = item?.type !== 'button';
+    if (!settings) return;
+    settings.disabled = !item;
+    settings.hidden = !item;
+    settings.querySelector('.element-text-settings').hidden = !hasText(item);
+    settings.querySelector('.element-button-settings').hidden = item?.type !== 'button';
     if (item) {
-      panel.querySelector('#shape-color').value = item.color;
-      panel.querySelector('#shape-size').value = item.size;
-      panel.querySelector('output').textContent = `${item.size}px`;
-      panel.querySelector('#element-text').value = item.text ?? '';
-      panel.querySelector('#element-font-size').value = item.fontSize ?? 24;
-      panel.querySelector('#element-text-color').value = item.textColor || '#ffffff';
-      panel.querySelector('#element-padding').value = item.padding ?? 16;
-      panel.querySelector('#element-radius').value = item.radius ?? 12;
-      panel.querySelector('label[for="shape-size"]').firstChild.textContent = hasText(item) ? 'Width ' : 'Size ';
-      panel.querySelector('label[for="shape-color"]').textContent = item.type === 'button' ? 'Background color' : item.type === 'text' ? 'Text color' : 'Color';
+      settings.querySelector('#shape-color').value = item.color;
+      settings.querySelector('#shape-size').value = item.size;
+      settings.querySelector('output').textContent = `${item.size}px`;
+      settings.querySelector('#element-text').value = item.text ?? '';
+      settings.querySelector('#element-font-size').value = item.fontSize ?? 24;
+      settings.querySelector('#element-text-color').value = item.textColor || '#ffffff';
+      settings.querySelector('#element-padding').value = item.padding ?? 16;
+      settings.querySelector('#element-radius').value = item.radius ?? 12;
+      settings.querySelector('label[for="shape-size"]').firstChild.textContent = hasText(item) ? 'Width ' : 'Size ';
+      settings.querySelector('label[for="shape-color"]').textContent = item.type === 'button' ? 'Background color' : item.type === 'text' ? 'Text color' : 'Color';
     }
   }
 
@@ -78,13 +92,27 @@ if (board) {
       if (trigger || !hasText(item)) node.setAttribute('aria-label', `${types[item.type]} element`);
       if (trigger) node.type = 'button';
       else if (!hasText(item)) node.setAttribute('role', 'img');
+      if (item.type === 'image') {
+        const image = document.createElement('img');
+        image.alt = item.name || 'Uploaded image';
+        image.draggable = false;
+        node.append(image);
+        if (imageURLs.has(item.imageKey)) image.src = imageURLs.get(item.imageKey);
+        else imageLoads.push(getUploadedImage(item.imageKey).then(file => {
+          if (!file) { image.alt = 'Uploaded image is no longer available'; return; }
+          const url = URL.createObjectURL(file);
+          imageURLs.set(item.imageKey, url);
+          image.src = url;
+          return image.decode().catch(() => {});
+        }).catch(() => { image.alt = 'Could not load uploaded image'; }));
+      }
       if (hasText(item)) node.append(document.createElement('span'));
       updateElement(node, item);
       area.append(node);
       if (!trigger) return;
       node.addEventListener('click', () => {
         if (board.classList.contains('layout-mode')) return;
-        select(item.id); open();
+        document.dispatchEvent(new CustomEvent('x99-select-element', { detail: node }));
       });
       // Added elements follow the same Arrange-only movement rule as the board.
       node.addEventListener('pointerdown', event => {
@@ -136,9 +164,9 @@ if (board) {
     panel.innerHTML = `<div class="tool-panel-heading"><h3>Add elements</h3><button type="button" class="tool-close" aria-label="Close add elements">×</button></div>
       <p>Choose an element to add. Click it to edit. Turn on Arrange layout to drag it or move it with arrow keys.</p>
       <div class="shape-choices"></div>
-      <fieldset disabled><legend>Selected element</legend>
+      <fieldset id="added-element-settings" hidden disabled><legend>Selected element</legend>
         <label for="shape-color">Color</label><input id="shape-color" type="color" value="#839096">
-        <label for="shape-size">Size <output>100px</output></label><input id="shape-size" type="range" min="24" max="240" value="100">
+        <label for="shape-size">Size <output>100px</output></label><input id="shape-size" type="range" min="24" max="600" value="100">
         <div class="element-text-settings" hidden>
           <label for="element-text">Text</label><textarea id="element-text" rows="3" maxlength="1000"></textarea>
           <label for="element-font-size">Text size</label><input id="element-font-size" type="range" min="12" max="72" value="24">
@@ -151,6 +179,49 @@ if (board) {
         <button type="button" class="shape-remove">Remove element</button>
       </fieldset>`;
     document.querySelector('#edit-tools').append(panel);
+    settings = panel.querySelector('fieldset');
+    // Added elements use the same inspector as the existing board content.
+    document.querySelector('#draw-style-popout').append(settings);
+    for (const id of ['shape-color', 'element-text-color']) {
+      settings.querySelector(`#${id}`).hidden = true;
+      settings.querySelector(`label[for="${id}"]`).hidden = true;
+    }
+    selectForStyling = node => { select(node?.dataset.elementId || null); };
+    styleAddedElement = (node, property, value) => {
+      const item = elements.find(item => item.id === node.dataset.elementId);
+      if (!item) return;
+      const key = property === 'backgroundColor' ? (item.type === 'text' ? 'backgroundColor' : 'color') : property === 'color' ? (item.type === 'text' ? 'color' : 'textColor') : property;
+      item[key] = value;
+      updateElement(node, item); save(); select(item.id);
+    };
+    const upload = document.createElement('input');
+    upload.type = 'file'; upload.accept = 'image/jpeg,image/png,image/webp,image/gif'; upload.multiple = true; upload.hidden = true;
+    const uploadStatus = document.createElement('p'); uploadStatus.setAttribute('role', 'status');
+    panel.append(upload, uploadStatus);
+    upload.addEventListener('change', async () => {
+      const uploadButton = panel.querySelector('[data-add-image]');
+      uploadButton.disabled = true;
+      for (const file of upload.files) {
+        if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+          uploadStatus.textContent = 'Choose a JPG, PNG, WebP, or GIF under 5 MB.'; continue;
+        }
+        const url = URL.createObjectURL(file);
+        try {
+          const preview = new Image(); preview.src = url; await preview.decode();
+          const imageKey = `uploaded-${crypto.randomUUID()}`;
+          await saveUploadedImage(imageKey, file);
+          imageURLs.set(imageKey, url);
+          const item = { id: crypto.randomUUID(), type: 'image', imageKey, name: file.name, size: 320, color: '#ffffff', x: 0, y: 0 };
+          elements.push(item); selectedId = item.id; save(); render();
+          area.lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          uploadStatus.textContent = `${file.name} added at the bottom of your design.`;
+        } catch {
+          URL.revokeObjectURL(url);
+          uploadStatus.textContent = `Could not add ${file.name}. Please try another image.`;
+        }
+      }
+      upload.value = ''; uploadButton.disabled = false;
+    });
     const close = () => {
       panel.hidden = true;
       trigger.setAttribute('aria-expanded', 'false');
@@ -167,6 +238,11 @@ if (board) {
     Object.entries(types).forEach(([type, label]) => {
       const button = document.createElement('button');
       button.type = 'button';
+      if (type === 'image') {
+        button.textContent = '＋ Upload image'; button.dataset.addImage = 'true';
+        button.addEventListener('click', () => upload.click());
+        panel.querySelector('.shape-choices').append(button); return;
+      }
       button.textContent = `${{ rectangle: '▰', circle: '●', triangle: '▲', line: '━', text: 'T', button: '▣' }[type]} ${label}`;
       button.addEventListener('click', () => {
         const paletteColor = document.querySelector('.palette-swatch')?.textContent.trim().replace('#', '');
@@ -185,26 +261,27 @@ if (board) {
         render();
         area.lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'center' });
         area.lastElementChild.focus({ preventScroll: true });
+        document.dispatchEvent(new CustomEvent('x99-select-element', { detail: area.lastElementChild }));
       });
       panel.querySelector('.shape-choices').append(button);
     });
-    panel.querySelectorAll('input, textarea').forEach(input => input.addEventListener('input', () => {
+    settings.querySelectorAll('input, textarea').forEach(input => input.addEventListener('input', () => {
       const item = selected();
       if (!item) return;
-      item.color = panel.querySelector('#shape-color').value;
-      item.size = Number(panel.querySelector('#shape-size').value);
+      item.color = settings.querySelector('#shape-color').value;
+      item.size = Number(settings.querySelector('#shape-size').value);
       if (hasText(item)) {
-        item.text = panel.querySelector('#element-text').value;
-        item.fontSize = Number(panel.querySelector('#element-font-size').value);
-        item.textColor = panel.querySelector('#element-text-color').value;
-        item.padding = Number(panel.querySelector('#element-padding').value);
-        item.radius = Number(panel.querySelector('#element-radius').value);
+        item.text = settings.querySelector('#element-text').value;
+        item.fontSize = Number(settings.querySelector('#element-font-size').value);
+        item.textColor = settings.querySelector('#element-text-color').value;
+        item.padding = Number(settings.querySelector('#element-padding').value);
+        item.radius = Number(settings.querySelector('#element-radius').value);
       }
-      panel.querySelector('output').textContent = `${item.size}px`;
+      settings.querySelector('output').textContent = `${item.size}px`;
       updateElement([...area.children].find(node => node.dataset.elementId === item.id), item);
       save();
     }));
-    panel.querySelector('.shape-remove').addEventListener('click', () => {
+    settings.querySelector('.shape-remove').addEventListener('click', () => {
       elements = elements.filter(item => item.id !== selectedId);
       selectedId = null;
       save();
@@ -212,4 +289,6 @@ if (board) {
     });
   }
   render();
+  window.addEventListener('pagehide', event => { if (!event.persisted) imageURLs.forEach(url => URL.revokeObjectURL(url)); });
 }
+export const elementsReady = Promise.all(imageLoads);

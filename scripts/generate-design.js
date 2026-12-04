@@ -1,6 +1,7 @@
 import { imagesByCategory } from './category-images.js';
 import { getUploadedImage } from './image-storage.js';
 import { selectedImages } from './image-selection.js';
+import { colorsFromUploadedFile, paletteFromImageColors } from './image-palette.js';
 
 const designStorageKey = 'x99-generated-design';
 const fontOverridesKey = 'x99-font-overrides';
@@ -165,6 +166,7 @@ async function applyDesign(board, options, design) {
   const savedPalette = JSON.parse(sessionStorage.getItem('x99-palette-colors') || 'null');
   const colors = {
     ...palette.colors,
+    ...(design.imagePalette?.colors || {}),
     ...(savedPalette || {}),
     primary: savedPalette?.primary || sessionStorage.getItem('x99-main-color') || palette.colors.primary
   };
@@ -172,7 +174,7 @@ async function applyDesign(board, options, design) {
   const existingColors = new Set(Object.values(colors).map((color) => color.toUpperCase()));
   const extraOne = distinctBlend(colors.primary, colors.secondary, existingColors);
   existingColors.add(extraOne);
-  const extraColors = JSON.parse(sessionStorage.getItem('x99-palette-extra-colors') || 'null') || { 'extra-1': extraOne };
+  const extraColors = JSON.parse(sessionStorage.getItem('x99-palette-extra-colors') || 'null') || design.imagePalette?.extras || { 'extra-1': extraOne };
   sessionStorage.setItem('x99-palette-extra-colors', JSON.stringify(extraColors));
   if (!sessionStorage.getItem('x99-palette-count')) sessionStorage.setItem('x99-palette-count', '5');
   board.style.backgroundColor = '#fffdfd';
@@ -256,9 +258,20 @@ async function applyDesign(board, options, design) {
 async function generateFromVibe() {
   const generateButton = document.querySelector('.vibe-page__generate-button');
   if (!generateButton) return;
+  let uploading = false;
+  let generating = false;
+  const updateBusy = () => {
+    generateButton.setAttribute('aria-disabled', String(uploading || generating));
+    generateButton.textContent = uploading ? 'Uploading…' : generating ? 'Generating…' : 'Generate';
+  };
+  document.addEventListener('imageuploadstate', event => {
+    uploading = event.detail.busy;
+    updateBusy();
+  });
 
   generateButton.addEventListener('click', async (event) => {
     event.preventDefault();
+    if (uploading || generating) return;
 
     const currentSelection = [...selectedImages];
 
@@ -277,11 +290,32 @@ async function generateFromVibe() {
       currentSelection[0]?.category;
 
     try {
+      generating = true;
+      updateBusy();
       const options = await loadDesignOptions();
-
-      saveDesign(
-        chooseDesign(options, selectedCategory, currentSelection)
-      );
+      const design = chooseDesign(options, selectedCategory, currentSelection);
+      const samples = await Promise.all(currentSelection.filter(image => image.category === 'uploaded').map(async image => {
+        const file = await getUploadedImage(image.key);
+        if (!file) throw new Error('One of your uploaded images is missing. Please upload it again.');
+        return colorsFromUploadedFile(file);
+      }));
+      // Interleave both uploads so the first photo cannot fill all the palette slots.
+      const combined = Array.from({ length: 8 }, (_, i) => samples.map(colors => colors[i]).filter(Boolean)).flat();
+      const imagePalette = paletteFromImageColors(combined, sessionStorage.getItem('x99-main-color'));
+      if (imagePalette) {
+        design.imagePalette = imagePalette;
+        sessionStorage.setItem('x99-palette-colors', JSON.stringify(imagePalette.colors));
+        sessionStorage.setItem('x99-palette-extra-colors', JSON.stringify(imagePalette.extras));
+      } else if (getSavedDesign()?.imagePalette) {
+        // A deselected upload must not keep influencing the next generated board.
+        sessionStorage.removeItem('x99-palette-colors');
+        sessionStorage.removeItem('x99-palette-extra-colors');
+      }
+      if (imagePalette || getSavedDesign()?.imagePalette) {
+        sessionStorage.removeItem('x99-palette-history');
+        sessionStorage.removeItem('x99-palette-history-future');
+      }
+      saveDesign(design);
 
       sessionStorage.removeItem(fontOverridesKey);
 
@@ -289,6 +323,9 @@ async function generateFromVibe() {
 
     } catch (error) {
       alert(error.message);
+    } finally {
+      generating = false;
+      updateBusy();
     }
   });
 }

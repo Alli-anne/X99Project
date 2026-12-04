@@ -62,3 +62,8 @@
   touch-action: none;
   &:active { cursor: grabbing; }
 }
+.design-element--image {
+  align-self: flex-end;
+  &::before { display: none; }
+  img { display: block; width: 100%; height: auto; border-radius: inherit; }
+}

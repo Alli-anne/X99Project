@@ -25,7 +25,10 @@ try {
     const { designReady } = await import('./generate-design.js');
     await designReady;
     await import('./final-styles.js');
-    await import('./shapes-tool.js');
+    const { elementsReady } = await import('./shapes-tool.js');
+    await elementsReady;
+    const { applyElementStyles } = await import('./element-styles.js');
+    applyElementStyles(board);
     const name = sessionStorage.getItem('x99-project-name');
     if (name) board.querySelector('#project-name').textContent = name;
   }

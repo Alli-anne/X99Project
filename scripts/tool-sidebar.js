@@ -18,8 +18,8 @@ document.addEventListener('DOMContentLoaded', () => {
     ['#color-popout', 'Image colors', '#colors'],
     ['#layout-popout', 'Arrange layout', '#eyedropper'],
     ['#shapes-popout', 'Add elements', '#shapes'],
-    ['#draw-instruction', 'Style colors', '#draw'],
-    ['#draw-style-popout', 'Style colors', '#draw'],
+    ['#draw-instruction', 'Style & Color', '#draw'],
+    ['#draw-style-popout', 'Style & Color', '#draw'],
     ['.button-color-popover', 'Button settings'],
     ['.font-color-popover', 'Font color']
   ];
@@ -41,7 +41,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function close() {
-    if (document.body.classList.contains('draw-mode')) document.querySelector('#draw').click();
+    document.dispatchEvent(new CustomEvent('x99-close-style'));
     panels.forEach(stopTool);
     active = null;
     sidebar.hidden = true;
@@ -75,6 +75,10 @@ document.addEventListener('DOMContentLoaded', () => {
     else if (active?.panel.hidden && !panels.some(item => !item.panel.hidden)) close();
   });
   panels.forEach(({ panel }) => observer.observe(panel, { attributes: true, attributeFilter: ['hidden'] }));
+  document.addEventListener('x99-show-style', () => {
+    const item = panels.find(item => item.panel.id === 'draw-style-popout');
+    if (item) show(item);
+  });
   sidebar.querySelector('header button').addEventListener('click', () => {
     const trigger = active?.trigger;
     close();

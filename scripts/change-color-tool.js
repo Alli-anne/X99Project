@@ -1,350 +1,112 @@
+import { selectAddedElement, updateAddedElement } from './shapes-tool.js';
+import { applyElementStyles, saveElementStyle } from './element-styles.js';
+import { designReady } from './generate-design.js';
 
-document.addEventListener("DOMContentLoaded", () => {
-
-  const drawButton = document.getElementById("draw");
-
-  const popup = document.getElementById("draw-style-popout");
-  const instruction = document.getElementById("draw-instruction");
-  const closeButton = document.getElementById("draw-style-close");
-
-  const backgroundColors = document.getElementById("draw-background-colors");
-  const textColors = document.getElementById("draw-text-colors");
-
-  const backgroundCustom = document.getElementById("draw-background-custom");
-  const textCustom = document.getElementById("draw-text-custom");
-
-  const workspace = document.getElementById("edit-page");
-
-  let drawActive = false;
-  let selectedElement = null;
-
-  // Only one editing tool should handle a board click at a time.
-  document.querySelector('.tools-list').addEventListener('click', (event) => {
-    if (!event.target.closest('.tools:not(#draw)') || !drawActive) return;
-    drawActive = false;
-    drawButton.classList.remove('active');
+document.addEventListener('DOMContentLoaded', () => {
+  const workspace = document.querySelector('#edit-page');
+  const trigger = document.querySelector('#draw');
+  const panel = document.querySelector('#draw-style-popout');
+  const instruction = document.querySelector('#draw-instruction');
+  const buttonSettings = document.querySelector('#button-style-popout');
+  const addedSettings = document.querySelector('#added-element-settings');
+  panel.append(buttonSettings);
+  // Text color lives in the common color controls, not a second picker.
+  document.querySelector('label[for="button-text-color"]').hidden = true;
+  document.querySelector('#button-text-color').hidden = true;
+  let selected = null;
+  const rgbToHex = color => {
+    const rgb = color.match(/\d+/g);
+    return rgb?.length >= 3 ? '#' + rgb.slice(0, 3).map(channel => Number(channel).toString(16).padStart(2, '0')).join('') : '#ffffff';
+  };
+  function close() {
+    selected?.classList.remove('draw-selected');
+    selected = null;
+    selectAddedElement(null);
+    trigger.classList.remove('active'); trigger.setAttribute('aria-expanded', 'false');
     document.body.classList.remove('draw-mode');
-    instruction.hidden = true;
-    popup.hidden = true;
-    selectedElement?.classList.remove('draw-selected');
-    selectedElement = null;
-  });
-
-  // Elements that should not be selectable
-  const excludedElements = [
-    "#draw-style-popout",
-    "#edit-tools",
-    ".color-palette",
-    ".palette-lock",
-    ".tools-list",
-    "#draw-instruction",
-    ".fonts li",
-    "#header-font li",
-    "#body-font li"
-  ];
-
-  // Activate or deactivate Draw mode
-  drawButton.addEventListener("click", () => {
-
-    drawActive = !drawActive;
-
-    drawButton.classList.toggle("active", drawActive);
-
-    document.body.classList.toggle("draw-mode", drawActive);
-
-    if (drawActive) {
-      instruction.hidden = false;
-      popup.hidden = true;
-      selectedElement = null;
-    } else {
-      instruction.hidden = true;
-      popup.hidden = true;
-      selectedElement = null;
-    }
-
-  });
-
-  // Get current colors from the project palette
-  function getProjectColors() {
-
-    const swatches = document.querySelectorAll(
-      ".color-palette .palette-swatch"
-    );
-
-    return Array.from(swatches).map(swatch => {
-
-      const colorText = swatch.textContent.trim();
-
-      const computedColor = getComputedStyle(swatch).backgroundColor;
-
-      const hexMatch = colorText.match(/^#?([0-9a-f]{6})$/i);
-
-      return hexMatch
-        ? `#${hexMatch[1]}`
-        : computedColor;
-
-    });
-
+    panel.hidden = true; instruction.hidden = true;
   }
-
-  // Generate color buttons
-  function generateColorOptions(container, property) {
-
-    container.innerHTML = "";
-
-    const colors = getProjectColors();
-
-    colors.forEach(color => {
-
-      const button = document.createElement("button");
-
-      button.type = "button";
-      button.className = "draw-color-swatch";
-
-      button.style.backgroundColor = color;
-
-      button.setAttribute("aria-label", color);
-
-      button.addEventListener("click", () => {
-
-        applyStyle(property, color);
-
+  function apply(property, value) {
+    if (!selected) return;
+    if (selected.matches('.design-element')) updateAddedElement(selected, property, value);
+    else { selected.style[property] = value; saveElementStyle(selected, property, value); }
+  }
+  function colors() {
+    for (const [id, property] of [['draw-background-colors', 'backgroundColor'], ['draw-text-colors', 'color']]) {
+      const container = document.getElementById(id);
+      container.replaceChildren();
+      document.querySelectorAll('.palette-swatch').forEach(swatch => {
+        const color = swatch.style.backgroundColor || getComputedStyle(swatch).backgroundColor;
+        const option = document.createElement('button');
+        option.type = 'button'; option.className = 'draw-color-swatch'; option.style.backgroundColor = color;
+        option.setAttribute('aria-label', `Use ${rgbToHex(color)} for ${property === 'color' ? 'text' : 'background'}`);
+        option.title = rgbToHex(color).toUpperCase();
+        option.addEventListener('click', () => apply(property, rgbToHex(color)));
+        container.append(option);
       });
-
-      container.appendChild(button);
-
-    });
-
-  }
-
-  // Generate both palettes
-  function refreshDrawColors() {
-
-    generateColorOptions(
-      backgroundColors,
-      "backgroundColor"
-    );
-
-    generateColorOptions(
-      textColors,
-      "color"
-    );
-
-  }
-
-  // Watch for changes to the project palette
-  const palette = document.querySelector(".color-palette");
-  
-  if (palette) {
-  
-    const paletteObserver = new MutationObserver(() => {
-  
-      if (!popup.hidden) {
-        refreshDrawColors();
-      }
-  
-    });
-  
-    paletteObserver.observe(palette, {
-      childList: true,
-      subtree: true,
-      characterData: true,
-      attributes: true,
-      attributeFilter: ["style", "class"]
-    });
-  
-  }
-
-  // Apply styling to selected element
-  function applyStyle(property, value) {
-  
-    if (!selectedElement) return;
-  
-    // Apply background color to the entire font list
-    if (
-      property === "backgroundColor" &&
-      selectedElement.matches(".fonts ul")
-    ) {
-      selectedElement.style.backgroundColor = value;
-      return;
     }
-  
-    selectedElement.style[property] = value;
-  
   }
-
-  // Check whether an element is excluded
-  function isExcluded(element) {
-
-    // Never select font-family list items
-    if (element.closest("#header-font li, #body-font li, .fonts li")) {
-      return true;
+  function select(node) {
+    if (!node || workspace.classList.contains('layout-mode')) return;
+    selected?.classList.remove('draw-selected');
+    selected = node; selected.classList.add('draw-selected');
+    selectAddedElement(node.matches('.design-element') ? node : null);
+    buttonSettings.hidden = !node.matches('.button-div .btn');
+    if (!node.matches('.design-element')) addedSettings.hidden = true;
+    let selectionLabel = panel.querySelector('.style-selection-label');
+    if (!selectionLabel) { selectionLabel = document.createElement('p'); selectionLabel.className = 'style-selection-label'; panel.prepend(selectionLabel); }
+    selectionLabel.textContent = node.getAttribute('aria-label') || (node.id === 'header-font' ? 'Header font' : node.id === 'body-font' ? 'Body font' : node.matches('img') ? 'Image' : 'Button');
+    const isImage = node.matches('img, .design-element--image');
+    const colorSections = panel.querySelectorAll('.draw-style-section');
+    colorSections[0].hidden = isImage;
+    colorSections[1].hidden = isImage || node.matches('.design-element:not(.design-element--text):not(.design-element--button)');
+    panel.querySelector('hr').hidden = isImage;
+    const style = getComputedStyle(node);
+    document.querySelector('#draw-background-custom').value = node.matches('.design-element:not(.design-element--image):not(.design-element--text)') ? (style.getPropertyValue('--element-color').trim() || '#ffffff') : rgbToHex(style.backgroundColor);
+    document.querySelector('#draw-text-custom').value = rgbToHex(style.color);
+    if (!buttonSettings.hidden) {
+      document.querySelector('#button-padding').value = parseFloat(style.paddingTop) || 0;
+      document.querySelector('#button-padding-value').textContent = `${parseFloat(style.paddingTop) || 0}px`;
+      document.querySelector('#button-font-size').value = parseFloat(style.fontSize);
+      document.querySelector('#button-font-size-value').textContent = style.fontSize;
+      document.querySelector('#button-font-family').value = node.style.fontFamily || 'inherit';
     }
-  
-    return excludedElements.some(selector => {
-      return element.closest(selector);
-    });
-
+    colors();
+    trigger.classList.add('active'); trigger.setAttribute('aria-expanded', 'true');
+    instruction.hidden = true; panel.hidden = false;
+    // Ensure the sidebar stays open when changing selection within the same tool.
+    document.dispatchEvent(new CustomEvent('x99-show-style'));
   }
-
-  // Position the popup above the selected element
-  
-  function positionPopup(element) {
-    if (popup.dataset.docked) return;
-  
-    const rect = element.getBoundingClientRect();
-  
-    // Temporarily make popup measurable
-    popup.style.visibility = "hidden";
-    popup.style.display = "block";
-  
-    const popupRect = popup.getBoundingClientRect();
-  
-    let top = rect.top - popupRect.height - 12;
-  
-    // Show below the element if there isn't enough room above
-    if (top < 10) {
-      top = rect.bottom + 12;
-    }
-  
-    let left = rect.left + rect.width / 2 - popupRect.width / 2;
-  
-    // Keep popup within the screen
-    left = Math.max(
-      10,
-      Math.min(left, window.innerWidth - popupRect.width - 10)
-    );
-  
-    popup.style.top = `${top}px`;
-    popup.style.left = `${left}px`;
-  
-    popup.style.visibility = "visible";
-    popup.style.display = "";
-  
-  }
-
-
-  // Select an element
-  workspace.addEventListener("click", (event) => {
-
-    if (!drawActive) return;
-  
-    const target = event.target;
-  
-    if (!(target instanceof Element)) return;
-  
-    // Ignore clicks inside excluded controls
-    if (isExcluded(target)) return;
-  
-    // Specifically detect font names
-    const fontElement = target.closest(
-      ".fonts ul"
-    );
-  
-    // Select font names first, then other content
-    const element = fontElement || target.closest(
-      "button, h1, h2, h3, h4, p, li, a, span"
-    );
-  
-    if (!element || !workspace.contains(element)) return;
-  
-    event.preventDefault();
-    event.stopPropagation();
-  
-    // Remove previous selection
-    document.querySelectorAll(".draw-selected").forEach(el => {
-      el.classList.remove("draw-selected");
-    });
-  
-    selectedElement = element;
-  
-    selectedElement.classList.add("draw-selected");
-  
-    // Refresh project colors
-    refreshDrawColors();
-  
-    // Show popup
-    instruction.hidden = true;
-    popup.hidden = false;
-  
-    // Position popup
-    positionPopup(selectedElement);
-  
+  trigger.addEventListener('click', () => {
+    if (!panel.hidden || !instruction.hidden) { close(); return; }
+    trigger.classList.add('active'); trigger.setAttribute('aria-expanded', 'true');
+    instruction.hidden = false;
+  });
+  document.querySelector('.tools-list').addEventListener('click', event => {
+    if (event.target.closest('.tools:not(#draw)')) close();
+  });
+  workspace.addEventListener('click', event => {
+    if (workspace.classList.contains('layout-mode') || event.target.closest('.color-palette, .refresh-button, .layout-piece-remove')) return;
+    const node = event.target.closest('.design-element, .fonts ul, .button-div .btn, #editing-selected-images img, #project-name');
+    if (!node) return;
+    if (!node.matches('#project-name')) { event.preventDefault(); event.stopPropagation(); }
+    select(node);
   }, true);
-
-  // Custom background color
-  backgroundCustom.addEventListener("input", (event) => {
-
-    applyStyle("backgroundColor", event.target.value);
-
+  document.addEventListener('x99-select-element', event => select(event.detail));
+  document.querySelector('#draw-background-custom').addEventListener('input', event => apply('backgroundColor', event.target.value));
+  document.querySelector('#draw-text-custom').addEventListener('input', event => apply('color', event.target.value));
+  document.querySelector('#button-padding').addEventListener('input', event => {
+    apply('padding', `${event.target.value}px`);
+    document.querySelector('#button-padding-value').textContent = `${event.target.value}px`;
   });
-
-  // Custom text color
-  textCustom.addEventListener("input", (event) => {
-
-    applyStyle("color", event.target.value);
-
+  document.querySelector('#button-font-size').addEventListener('input', event => {
+    apply('fontSize', `${event.target.value}px`);
+    document.querySelector('#button-font-size-value').textContent = `${event.target.value}px`;
   });
-
-  // Close popup
-  closeButton.addEventListener("click", () => {
-
-    popup.hidden = true;
-
-    if (selectedElement) {
-      selectedElement.classList.remove("draw-selected");
-    }
-
-    selectedElement = null;
-
-    if (drawActive) {
-      instruction.hidden = false;
-    }
-
-  });
-
-  // Clicking outside the popup does not immediately close Draw mode.
-  // The next canvas click selects another element.
-
-  // Exit Draw mode with Escape
-  document.addEventListener("keydown", (event) => {
-
-    if (event.key === "Escape" && drawActive) {
-
-      drawActive = false;
-
-      drawButton.classList.remove("active");
-
-      document.body.classList.remove("draw-mode");
-
-      instruction.hidden = true;
-      popup.hidden = true;
-
-      if (selectedElement) {
-        selectedElement.classList.remove("draw-selected");
-      }
-
-      selectedElement = null;
-
-    }
-
-  });
-
-  // Keep popup positioned when scrolling or resizing
-  window.addEventListener("scroll", () => {
-
-    if (!popup.hidden && selectedElement) {
-      positionPopup(selectedElement);
-    }
-
-  });
-
-  window.addEventListener("resize", () => {
-
-    if (!popup.hidden && selectedElement) {
-      positionPopup(selectedElement);
-    }
-
-  });
-
+  document.querySelector('#button-font-family').addEventListener('change', event => apply('fontFamily', event.target.value));
+  document.querySelector('#draw-style-close').addEventListener('click', close);
+  document.addEventListener('x99-close-style', close);
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
+  new MutationObserver(() => { if (!panel.hidden) colors(); }).observe(document.querySelector('.color-palette'), { subtree: true, childList: true, attributes: true, attributeFilter: ['style'] });
+  designReady.then(() => applyElementStyles(workspace));
 });

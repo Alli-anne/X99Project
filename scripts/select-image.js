@@ -2,7 +2,8 @@ import { imagesByCategory } from './category-images.js';
 
 import {
   selectedImages,
-  notifySelectionChange
+  notifySelectionChange,
+  MAX_SELECTED_IMAGES
 } from './image-selection.js';
 
 const categories = document.querySelectorAll('input[name="category"]');
@@ -36,7 +37,7 @@ function toggleImageSelection(photo, category, tile) {
     selectedImages.splice(selectedIndex, 1);
   } else {
     // If two images are selected, do nothing.
-    if (selectedImages.length >= 2) {
+    if (selectedImages.length >= MAX_SELECTED_IMAGES) {
       return;
     }
 
@@ -49,7 +50,12 @@ function toggleImageSelection(photo, category, tile) {
     });
   }
 
-  // Update the visual state of every tile using its unique key.
+  notifySelectionChange();
+}
+
+function updatePresetTiles() {
+  if (!previewGrid) return;
+  // Uploads share these same two selection slots.
   const tiles = previewGrid.querySelectorAll('.style-preview__tile');
 
   tiles.forEach((currentTile) => {
@@ -68,8 +74,9 @@ function toggleImageSelection(photo, category, tile) {
     );
   });
 
-  notifySelectionChange();
 }
+
+document.addEventListener('imagesselectionchange', updatePresetTiles);
 
 
 // Build one square image tile for every photo in the category's list.

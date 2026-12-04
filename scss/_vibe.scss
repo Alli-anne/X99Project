@@ -249,6 +249,24 @@
         outline-offset: 4px;
       }
     }
+
+    &__item { min-width: 0; }
+
+    &__remove {
+      display: block;
+      width: 100%;
+      min-height: 44px;
+      margin-top: 8px;
+      padding: 8px 12px;
+      border: 1px solid #d6c5c7;
+      border-radius: 8px;
+      background: #fffdfd;
+      color: #68464e;
+      font: 600 14px/1.4 Arial, sans-serif;
+      cursor: pointer;
+      &:hover { background: #f5edef; }
+      &:disabled { opacity: .6; cursor: wait; }
+    }
   
     &__message {
       min-height: 20px;
@@ -268,7 +286,7 @@
   .style-preview__title { font-size: 22px; letter-spacing: 3px; }
   .style-preview__heading .refresh-button { left: calc(100% + 10px); font-size: 26px; }
 }
-@media (max-width: 580px) {
+@media (max-width: 640px) {
   .vibe-page__main {
     grid-template-columns: minmax(0, 1fr);
   
