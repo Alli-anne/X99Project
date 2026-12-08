@@ -24,6 +24,7 @@ tutorial.querySelector('.tutorial__controls').hidden = false;
 
 // Keyboard navigation stays inside the tutorial and never advances automatically.
 tutorial.addEventListener('keydown', event => {
+  if (!tutorial.open) return;
   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
   event.preventDefault();
   const index = event.key === 'Home' ? 0 : event.key === 'End' ? slides.length - 1
@@ -46,3 +47,8 @@ tutorial.addEventListener('pointerup', event => {
   if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) showSlide(current + (dx < 0 ? 1 : -1));
 });
 tutorial.addEventListener('pointercancel', () => { touchStart = null; });
+
+const tourLabel = tutorial.querySelector('.tutorial__toggle-label');
+tutorial.addEventListener('toggle', () => {
+  tourLabel.textContent = tutorial.open ? 'Hide tour' : 'Show tour';
+});

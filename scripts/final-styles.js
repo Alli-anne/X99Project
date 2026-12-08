@@ -1,4 +1,7 @@
 import { applyElementStyles } from './element-styles.js';
+import { layoutPieces } from './layout-pieces.js';
+import { applyLayers } from './layout-layers.js';
+import { updatePresetOrder } from './layout-presets.js';
 const fallbackFinalColors = Object.fromEntries(['primary', 'secondary', 'accent', 'background'].map((role, index) => [role, '#' + (document.querySelectorAll('#final-page .palette-swatch')[index]?.textContent.trim().replace('#', '') || 'FFFFFF')]));
 
 function getSavedSettings(key) {
@@ -43,11 +46,16 @@ function colorToRgba(color, opacity) {
   return `rgba(${red}, ${green}, ${blue}, ${opacity})`;
 }
 
-function readableTextColor(hex) {
+function luminance(hex) {
   const value = hex.replace('#', '');
   const channels = [0, 2, 4].map((index) => parseInt(value.slice(index, index + 2), 16) / 255);
-  const luminance = channels.reduce((sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index], 0);
-  return luminance > 0.45 ? '#000000' : '#ffffff';
+  return channels.map(channel => channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4)
+    .reduce((sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index], 0);
+}
+const readableTextColor = hex => luminance(hex) > 0.179 ? '#000000' : '#ffffff';
+function paletteTextColor(background, colors) {
+  const contrast = hex => (Math.max(luminance(hex), luminance(background)) + 0.05) / (Math.min(luminance(hex), luminance(background)) + 0.05);
+  return [...new Set(Object.values(colors))].sort((a, b) => contrast(b) - contrast(a))[0];
 }
 
 function applyFinalStyles() {
@@ -106,7 +114,7 @@ function applyFinalStyles() {
     const role = buttonRoles[index] || ['primary', 'secondary', 'accent'][index % 3];
     if (buttonColors[role]) {
       button.style.backgroundColor = buttonColors[role];
-      button.style.color = readableTextColor(buttonColors[role]);
+      button.style.color = paletteTextColor(buttonColors[role], buttonColors);
     }
     if (Number.isFinite(buttonStyle.padding)) button.style.padding = `${buttonStyle.padding}px`;
     if (buttonStyle.size) button.style.fontSize = `${buttonStyle.size}px`;
@@ -127,9 +135,7 @@ function applyFinalStyles() {
           ? `${settings.thickness}px solid ${settings.color}`
           : 'none';
 
-        element.style.borderRadius = settings.enabled || settings.radius > 0
-          ? `${settings.radius}px`
-          : '';
+        element.style.borderRadius = Number.isFinite(settings.radius) ? `${settings.radius}px` : '';
       });
     }
 
@@ -193,7 +199,9 @@ function applySavedLayout() {
     saved = null;
   }
   if (!saved) return;
+  saved = updatePresetOrder(saved);
 
+  applyLayers(board, saved.layers);
   const findPart = (id) => board.querySelector(`#${id}, .${id}`);
   const order = Array.isArray(saved.order) ? saved.order : [];
   board.style.setProperty('display', 'flex', 'important');
@@ -209,11 +217,7 @@ function applySavedLayout() {
     element.hidden = Boolean(saved.hidden?.[id] || saved.removed?.includes(id));
   });
 
-  const pieces = [
-    ...board.querySelectorAll('.fonts, .button-div .btn, #editing-selected-images img')
-  ];
-  pieces.forEach((element, index) => {
-    const key = `piece-${index}`;
+  layoutPieces(board).forEach(({ element, key }) => {
     element.hidden = saved.removed?.includes(key) || false;
     const position = saved.positions?.[key];
     if (position) element.style.transform = `translate(${position.x}px, ${position.y}px)`;
@@ -260,3 +264,5 @@ document.addEventListener('finalimagesloaded', () => {
   applySavedLayout();
   applyElementStyles();
 });
+
+document.addEventListener('x99-elements-rendered', applySavedLayout);

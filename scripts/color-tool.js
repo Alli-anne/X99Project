@@ -124,6 +124,7 @@ if (
       
       img.parentNode.insertBefore(wrapper, img);
       wrapper.appendChild(img);
+      if (img.style.filter) { wrapper.style.filter = img.style.filter; img.style.filter = ''; }
 
       const layer = document.createElement('span');
       layer.className = 'color-overlay-layer';

@@ -30,7 +30,7 @@
 .cat-logo span { color: var(--cat-orange); font-size: 1.8rem; }
 .cat-header nav { display: flex; align-items: center; gap: clamp(1rem, 3vw, 2.6rem); }
 .cat-header nav a, .cat-footer > a:last-child { font-size: .93rem; font-weight: 700; text-decoration: none; }
-.cat-header nav a:not(.cat-nav-cta):hover, .cat-footer > a:last-child:hover { text-decoration: underline; text-underline-offset: .25em; }
+.cat-header nav a:not(.cat-nav-cta):hover, .cat-footer > a:last-child:hover { text-decoration: none; text-underline-offset: .25em; }
 .cat-nav-cta { padding: .65rem 1rem; border: 1.5px solid var(--cat-ink); border-radius: 999px; transition: background .18s, color .18s; }
 .cat-nav-cta:hover { background: var(--cat-ink); color: var(--cat-paper); }
 .cat-hero { position: relative; display: grid; grid-template-columns: 1.02fr .98fr; align-items: center; gap: clamp(2rem, 7vw, 7rem); max-width: 1440px; min-height: 610px; margin: auto; padding: 2rem var(--cat-space) 5rem; }

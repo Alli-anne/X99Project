@@ -1,3 +1,5 @@
+import { loadDesignOptions, nextPalette } from './design-options.js';
+import { layoutPresets, presetSettings } from './layout-presets.js';
 import { imagesByCategory } from './category-images.js';
 import { getUploadedImage } from './image-storage.js';
 import { selectedImages } from './image-selection.js';
@@ -16,8 +18,7 @@ function paletteLuminance(hex) {
 }
 
 function readablePaletteColor(background, colors) {
-  return paletteRoles
-    .map((role) => colors[role])
+  return [...paletteRoles.map(role => colors[role]), ...Object.values(JSON.parse(sessionStorage.getItem('x99-palette-extra-colors') || '{}'))]
     .sort((first, second) => {
       const contrast = (color) => {
         const firstLuminance = paletteLuminance(background);
@@ -30,7 +31,7 @@ function readablePaletteColor(background, colors) {
 }
 
 function blackOrWhite(hex) {
-  return paletteLuminance(hex) > 0.45 ? '#000000' : '#ffffff';
+  return paletteLuminance(hex) > 0.179 ? '#000000' : '#ffffff';
 }
 
 function blendHex(first, second, amount = 0.5) {
@@ -53,16 +54,6 @@ const imageLookup = new Map(
   )
 );
 
-let optionsPromise;
-
-async function loadDesignOptions() {
-  optionsPromise ??= fetch('./data/design-options.json').then((response) => {
-    if (!response.ok) throw new Error('Design options could not be loaded.');
-    return response.json();
-  });
-  return optionsPromise;
-}
-
 function randomItem(items) {
   return items[Math.floor(Math.random() * items.length)];
 }
@@ -80,10 +71,10 @@ function chooseDesign(options, category, selectedImages) {
   if (!palettes.length) {
     throw new Error('No palettes are available for this category.');
   }
-  const palette = randomItem(palettes);
-  const pairings = options.fontPairings.filter((pairing) =>
-    palette.recommendedFontPairingIds.includes(pairing.id)
-  );
+  const palette = nextPalette(palettes);
+  const previous = getSavedDesign();
+  const previousPairing = options.fontPairings.find(pairing => pairing.id === previous?.fontPairingId);
+  const pairings = options.fontPairings.filter(pairing => pairing.heading.family !== previousPairing?.heading.family);
   const pairing = randomItem(pairings);
 
   if (!palette || !pairing) {
@@ -94,7 +85,15 @@ function chooseDesign(options, category, selectedImages) {
     category,
     imageKeys: selectedImages.map((image) => image.key),
     paletteId: palette.id,
-    fontPairingId: pairing.id
+    fontPairingId: pairing.id,
+    layoutPreset: randomItem(Object.keys(layoutPresets).filter(id => id !== previous?.layoutPreset)),
+    buttonStyle: {
+      padding: randomItem([8, 12, 18, 24]),
+      size: randomItem([20, 24, 28, 32]),
+      font: `"${pairing.body.family}", ${pairing.body.fallback}`,
+      radius: randomItem([0, 8, 18, 32]),
+      roles: randomItem([{ 0: 'primary', 1: 'accent' }, { 0: 'secondary', 1: 'primary' }, { 0: 'accent', 1: 'secondary' }])
+    }
   };
 }
 
@@ -171,8 +170,9 @@ async function applyDesign(board, options, design) {
     primary: savedPalette?.primary || sessionStorage.getItem('x99-main-color') || palette.colors.primary
   };
   board.designColors = colors;
-  const existingColors = new Set(Object.values(colors).map((color) => color.toUpperCase()));
-  const extraOne = distinctBlend(colors.primary, colors.secondary, existingColors);
+  const existingColors = new Set(paletteRoles.map(role => colors[role].toUpperCase()));
+  const extraOne = !existingColors.has(palette.colors.text.toUpperCase())
+    ? palette.colors.text : distinctBlend(colors.primary, colors.secondary, existingColors);
   existingColors.add(extraOne);
   const extraColors = JSON.parse(sessionStorage.getItem('x99-palette-extra-colors') || 'null') || design.imagePalette?.extras || { 'extra-1': extraOne };
   sessionStorage.setItem('x99-palette-extra-colors', JSON.stringify(extraColors));
@@ -197,9 +197,10 @@ async function applyDesign(board, options, design) {
     swatch.textContent = colors[roles[index]].replace('#', '');
   });
   board.querySelectorAll('.btn').forEach((button, index) => {
-    const roleIndex = index % 3;
-    button.style.backgroundColor = colors[roles[roleIndex]];
-    button.style.color = readablePaletteColor(colors[roles[roleIndex]], colors);
+    const buttonRoles = JSON.parse(sessionStorage.getItem('x99-button-color-roles') || '{}');
+    const role = buttonRoles[index] || roles[index % 3];
+    button.style.backgroundColor = colors[role];
+    button.style.color = readablePaletteColor(colors[role], colors);
   });
   
   const imageContainer = board.querySelector('#editing-selected-images');
@@ -302,6 +303,16 @@ async function generateFromVibe() {
       // Interleave both uploads so the first photo cannot fill all the palette slots.
       const combined = Array.from({ length: 8 }, (_, i) => samples.map(colors => colors[i]).filter(Boolean)).flat();
       const imagePalette = paletteFromImageColors(combined, sessionStorage.getItem('x99-main-color'));
+      // A new design starts with fresh styles instead of reusing old overrides.
+      const keep = new Set(['x99-main-color', 'x99-project-name', 'x99-palette-cycle']);
+      Object.keys(sessionStorage).filter(key => key.startsWith('x99-') && !keep.has(key))
+        .forEach(key => sessionStorage.removeItem(key));
+      ['projectButtonStyle', 'projectBorderSettings', 'projectColorSettings'].forEach(key => localStorage.removeItem(key));
+      localStorage.setItem('projectButtonStyle', JSON.stringify(design.buttonStyle));
+      localStorage.setItem('projectBorderSettings', JSON.stringify({ buttons: { enabled: false, radius: design.buttonStyle.radius, thickness: 2, color: '#000000' } }));
+      sessionStorage.setItem('x99-button-color-roles', JSON.stringify(design.buttonStyle.roles));
+      sessionStorage.setItem('x99-layout-settings', JSON.stringify(presetSettings(design.layoutPreset)));
+      sessionStorage.setItem('x99-palette-count', '5');
       if (imagePalette) {
         design.imagePalette = imagePalette;
         sessionStorage.setItem('x99-palette-colors', JSON.stringify(imagePalette.colors));

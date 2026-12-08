@@ -120,9 +120,7 @@ if (
         ? `${current.thickness}px solid ${current.color}`
         : 'none';
 
-      element.style.borderRadius = current.enabled || current.radius > 0
-        ? `${current.radius}px`
-        : '';
+      element.style.borderRadius = `${current.radius}px`;
     });
 
     // Synchronize overlay rounding when editing image borders.

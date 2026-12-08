@@ -3,6 +3,16 @@ const DATABASE_NAME = 'easy-design-images';
 const STORE_NAME = 'uploaded-images';
 const DATABASE_VERSION = 1;
 
+export async function clearUploadedImages() {
+    const database = await openImageDatabase();
+    return new Promise((resolve, reject) => {
+        const transaction = database.transaction(STORE_NAME, 'readwrite');
+        transaction.objectStore(STORE_NAME).clear();
+        transaction.oncomplete = () => { database.close(); resolve(); };
+        transaction.onerror = transaction.onabort = () => { database.close(); reject(transaction.error); };
+    });
+}
+
 // Open the image database.
 function openImageDatabase() {
 

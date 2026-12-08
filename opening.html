@@ -15,9 +15,10 @@
         <a class="opening-page__start" href="vibe.html">Start Designing <span aria-hidden="true">→</span></a>
         <h1 class="opening-page__title">Find your website’s style.</h1>
         <p class="opening-page__overview">Easy Design helps you plan the look and feel of a website before you start coding. Turn your inspiration into a design board with colors, fonts, images, and buttons that you can make your own.</p>
-        <section class="tutorial" aria-labelledby="tutorial-title" aria-roledescription="carousel">
+        <details class="tutorial" open>
+            <summary class="tutorial__toggle"><span id="tutorial-title">A quick tour</span><span class="tutorial__toggle-label">Hide tour</span></summary>
+            <section aria-labelledby="tutorial-title" aria-roledescription="carousel">
             <header class="tutorial__heading">
-                <h2 id="tutorial-title">A quick tour</h2>
                 <p>From an idea to a design you can build.</p>
             </header>
             <div class="tutorial__slides" id="tutorial-slides">
@@ -73,9 +74,11 @@
                 </div></div>
                 <button type="button" class="tutorial__next" aria-controls="tutorial-slides">Next →</button>
             </nav>
-        </section>
+            </section>
+        </details>
         <p style="text-align:center"><a href="reset.html">Reset saved project</a></p>
     </main>
     <script type="module" src="scripts/tutorial.js"></script>
-</body>
+<script type="module" src="scripts/restart-project.js"></script>
+  </body>
 </html>

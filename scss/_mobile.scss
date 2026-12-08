@@ -20,7 +20,8 @@
     padding-inline: 16px !important;
     min-width: 0;
   }
-  #edit-page { grid-row: 2; }
+  .board-guide { grid-column: 1; grid-row: 2; padding: 0; }
+  #edit-page { grid-row: 3; }
   #project-name { font-size: clamp(24px, 6vw, 32px); letter-spacing: 2px; overflow-wrap: anywhere; }
 
   #edit-tools {

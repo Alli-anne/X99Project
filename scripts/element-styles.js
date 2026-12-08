@@ -1,5 +1,12 @@
 const storageKey = 'x99-element-styles';
 const selectors = { title: '#project-name', header: '#header-font', body: '#body-font' };
+export const softShadow = 'drop-shadow(0 4px 6px rgba(31, 41, 55, 0.22))';
+export function visualStyleTarget(node) {
+  return node.matches('#editing-selected-images img') ? node.closest('.color-overlay-wrapper') || node : node;
+}
+export function applyElementStyle(node, property, value) {
+  (property === 'filter' ? visualStyleTarget(node) : node).style[property] = value;
+}
 export function elementStyleKey(node) {
   for (const [key, selector] of Object.entries(selectors)) if (node.matches(selector)) return key;
   if (node.matches('.button-div .btn')) return `button-${[...node.closest('.button-div').querySelectorAll('.btn')].indexOf(node)}`;
@@ -18,11 +25,11 @@ export function applyElementStyles(board = document.querySelector('#edit-page, #
   if (!board) return;
   let saved = {};
   try { saved = JSON.parse(sessionStorage.getItem(storageKey) || '{}'); } catch {}
-  const allowed = ['backgroundColor', 'color', 'padding', 'fontSize', 'fontFamily', 'borderRadius'];
+  const allowed = ['backgroundColor', 'color', 'padding', 'fontSize', 'fontFamily', 'borderRadius', 'filter'];
   for (const [key, styles] of Object.entries(saved)) {
     const node = selectors[key] ? board.querySelector(selectors[key]) : key.startsWith('button-')
       ? board.querySelectorAll('.button-div .btn')[Number(key.slice(7))]
       : key.startsWith('image-') ? board.querySelectorAll('#editing-selected-images img')[Number(key.slice(6))] : null;
-    if (node) for (const property of allowed) if (styles[property] != null) node.style[property] = styles[property];
+    if (node) for (const property of allowed) if (styles[property] != null) applyElementStyle(node, property, styles[property]);
   }
 }

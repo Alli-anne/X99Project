@@ -1,5 +1,5 @@
 // Share only text, images and approved styles, never executable HTML.
-const properties = ['color', 'background-color', 'font-family', 'font-size', 'font-weight', 'font-style', 'line-height', 'letter-spacing', 'text-align', 'text-transform', 'white-space', 'overflow-wrap', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width', 'border-style', 'border-color', 'border-radius', 'object-fit', 'object-position', 'opacity', 'box-shadow', '--element-color'];
+const properties = ['color', 'background-color', 'font-family', 'font-size', 'font-weight', 'font-style', 'line-height', 'letter-spacing', 'text-align', 'text-transform', 'white-space', 'overflow-wrap', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width', 'border-style', 'border-color', 'border-radius', 'object-fit', 'object-position', 'opacity', 'box-shadow', 'filter', 'z-index', 'isolation', '--element-color'];
 properties.push('display', 'align-items', 'justify-items', 'align-content', 'justify-content', 'flex-direction', 'list-style-type', 'overflow');
 const tags = new Set(['div', 'section', 'h2', 'h3', 'p', 'ul', 'li', 'span', 'button', 'img']);
 

@@ -1,5 +1,5 @@
 import { selectAddedElement, updateAddedElement } from './shapes-tool.js';
-import { applyElementStyles, saveElementStyle } from './element-styles.js';
+import { applyElementStyles, applyElementStyle, saveElementStyle, visualStyleTarget, softShadow } from './element-styles.js';
 import { designReady } from './generate-design.js';
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -10,6 +10,20 @@ document.addEventListener('DOMContentLoaded', () => {
   const buttonSettings = document.querySelector('#button-style-popout');
   const addedSettings = document.querySelector('#added-element-settings');
   panel.append(buttonSettings);
+  const shadowToggle = document.createElement('button');
+  shadowToggle.id = 'element-shadow';
+  shadowToggle.type = 'button';
+  shadowToggle.className = 'element-shadow-toggle';
+  shadowToggle.textContent = 'Drop shadow';
+  shadowToggle.setAttribute('aria-pressed', 'false');
+  shadowToggle.hidden = true;
+  buttonSettings.before(shadowToggle);
+  shadowToggle.addEventListener('click', () => {
+    if (!selected) return;
+    const enabled = shadowToggle.getAttribute('aria-pressed') !== 'true';
+    apply('filter', enabled ? softShadow : 'none');
+    shadowToggle.setAttribute('aria-pressed', String(enabled));
+  });
   // Text color lives in the common color controls, not a second picker.
   document.querySelector('label[for="button-text-color"]').hidden = true;
   document.querySelector('#button-text-color').hidden = true;
@@ -29,7 +43,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function apply(property, value) {
     if (!selected) return;
     if (selected.matches('.design-element')) updateAddedElement(selected, property, value);
-    else { selected.style[property] = value; saveElementStyle(selected, property, value); }
+    else { applyElementStyle(selected, property, value); saveElementStyle(selected, property, value); }
   }
   function colors() {
     for (const [id, property] of [['draw-background-colors', 'backgroundColor'], ['draw-text-colors', 'color']]) {
@@ -50,13 +64,29 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!node || workspace.classList.contains('layout-mode')) return;
     selected?.classList.remove('draw-selected');
     selected = node; selected.classList.add('draw-selected');
+    shadowToggle.hidden = false;
+    shadowToggle.setAttribute('aria-pressed', String(getComputedStyle(visualStyleTarget(node)).filter.includes('drop-shadow')));
     selectAddedElement(node.matches('.design-element') ? node : null);
-    buttonSettings.hidden = !node.matches('.button-div .btn');
+    const isButton = node.matches('.button-div .btn');
+    const isFont = node.matches('#header-font, #body-font');
+    const isHeader = node.matches('#project-name');
+    buttonSettings.hidden = !(isButton || isFont || isHeader);
+    buttonSettings.querySelector('legend').textContent = isHeader ? 'Header settings' : isFont ? 'Font settings' : 'Button style';
+    document.querySelector('label[for="button-font-family"]').hidden = !isButton;
+    document.querySelector('#button-font-family').hidden = !isButton;
     if (!node.matches('.design-element')) addedSettings.hidden = true;
     let selectionLabel = panel.querySelector('.style-selection-label');
     if (!selectionLabel) { selectionLabel = document.createElement('p'); selectionLabel.className = 'style-selection-label'; panel.prepend(selectionLabel); }
     selectionLabel.textContent = node.getAttribute('aria-label') || (node.id === 'header-font' ? 'Header font' : node.id === 'body-font' ? 'Body font' : node.matches('img') ? 'Image' : 'Button');
     const isImage = node.matches('img, .design-element--image');
+    let imageHint = panel.querySelector('.image-edit-hint');
+    if (!imageHint) {
+      imageHint = document.createElement('p');
+      imageHint.className = 'image-edit-hint';
+      imageHint.textContent = 'Turn on Arrange to move this image independently. Use Image colors for a tint or Borders to change its corners.';
+      panel.prepend(imageHint);
+    }
+    imageHint.hidden = !isImage;
     const colorSections = panel.querySelectorAll('.draw-style-section');
     colorSections[0].hidden = isImage;
     colorSections[1].hidden = isImage || node.matches('.design-element:not(.design-element--text):not(.design-element--button)');
@@ -65,6 +95,8 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelector('#draw-background-custom').value = node.matches('.design-element:not(.design-element--image):not(.design-element--text)') ? (style.getPropertyValue('--element-color').trim() || '#ffffff') : rgbToHex(style.backgroundColor);
     document.querySelector('#draw-text-custom').value = rgbToHex(style.color);
     if (!buttonSettings.hidden) {
+      document.querySelector('#button-padding').max = isButton ? 48 : 96;
+      document.querySelector('#button-font-size').max = isButton ? 48 : 96;
       document.querySelector('#button-padding').value = parseFloat(style.paddingTop) || 0;
       document.querySelector('#button-padding-value').textContent = `${parseFloat(style.paddingTop) || 0}px`;
       document.querySelector('#button-font-size').value = parseFloat(style.fontSize);

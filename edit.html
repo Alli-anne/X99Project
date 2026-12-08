@@ -11,6 +11,10 @@
       <h1>Easy Design</h1>
     </header>
     <main class="design-workspace">
+      <div class="board-guide">
+        <div><strong>Your design, ready to explore</strong></div>
+        <label for="layout-preset">Board layout <select id="layout-preset"></select></label>
+      </div>
       <section id="edit-page">
         <h2 id="project-name" contenteditable="true" role="textbox" aria-label="Project name">Project Name</h2>
         <div class="color-palette" aria-label="Project color palette">
@@ -322,6 +326,7 @@
             >FINISHED</a>
         </div>
       </section>
+      <div class="restart-area"><button type="button" id="restart-project">Restart project</button><p>Clear this design and uploaded images to start fresh.</p></div>
     </main>
     <script type="module" src="scripts/show-image.js"></script>
     <script type="module" src="scripts/generate-design.js"></script>
@@ -337,5 +342,6 @@
     <script type="module" src="scripts/tool-sidebar.js"></script>
     <script type="module" src="scripts/tool-help.js"></script>
     <footer></footer>
+  <script type="module" src="scripts/restart-project.js"></script>
   </body>
 </html>

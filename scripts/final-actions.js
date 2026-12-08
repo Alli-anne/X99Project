@@ -2,6 +2,35 @@ import { captureDesign, encodeSnapshot, waitForDesignAssets } from './design-sna
 
 const dialog = document.querySelector('#final-dialog');
 const output = document.querySelector('#final-output');
+const promptFields = document.createElement('div');
+promptFields.id = 'prompt-fields';
+promptFields.hidden = true;
+output.after(promptFields);
+let promptParts = [];
+function renderPrompt(text) {
+  promptFields.replaceChildren();
+  promptParts = text.split(/(\[[^\]\n]+\])/g).map((part, index) => {
+    if (!part.startsWith('[') || !part.endsWith(']')) {
+      promptFields.append(document.createTextNode(part));
+      return part;
+    }
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'prompt-blank';
+    input.placeholder = part.slice(1, -1);
+    input.setAttribute('aria-label', `Project detail: ${input.placeholder}`);
+    input.size = Math.min(48, Math.max(12, input.placeholder.length));
+    input.dataset.blank = part;
+    input.id = `prompt-detail-${index}`;
+    promptFields.append(input);
+    return input;
+  });
+}
+function currentOutput() {
+  return promptFields.hidden ? output.value : promptParts.map(part =>
+    typeof part === 'string' ? part : part.value.trim() || part.dataset.blank
+  ).join('');
+}
 const status = document.querySelector('#final-dialog-status');
 const saveButton = document.querySelector('#save-final-output');
 const preview = document.createElement('a');
@@ -18,6 +47,10 @@ function openDialog(title, help, text, sharing = false) {
   output.value = text;
   output.readOnly = sharing;
   output.rows = sharing ? 5 : 18;
+  output.hidden = !sharing;
+  promptFields.hidden = sharing;
+  if (!sharing) renderPrompt(text);
+  document.querySelector('#final-output-label').htmlFor = sharing ? 'final-output' : 'prompt-detail-1';
   saveButton.hidden = sharing;
   preview.hidden = !sharing;
   status.textContent = '';
@@ -27,15 +60,18 @@ function openDialog(title, help, text, sharing = false) {
 document.querySelector('#close-final-dialog').addEventListener('click', () => dialog.close());
 document.querySelector('#copy-final-output').addEventListener('click', async () => {
   try {
-    await navigator.clipboard.writeText(output.value);
+    await navigator.clipboard.writeText(currentOutput());
     status.textContent = 'Copied!';
   } catch {
+    output.value = currentOutput();
+    output.hidden = false;
+    promptFields.hidden = true;
     output.focus(); output.select();
     status.textContent = 'Select Copy from your browser, or press Ctrl+C / Command+C.';
   }
 });
 saveButton.addEventListener('click', () => {
-  const url = URL.createObjectURL(new Blob([output.value], { type: 'text/plain;charset=utf-8' }));
+  const url = URL.createObjectURL(new Blob([currentOutput()], { type: 'text/plain;charset=utf-8' }));
   const link = document.createElement('a');
   link.href = url;
   link.download = `${projectName.replace(/[^a-z0-9_-]/gi, '-').slice(0, 70) || 'project'}-coding-prompt.txt`;
@@ -137,5 +173,5 @@ document.querySelector('#project-prompt').addEventListener('click', event => {
   event.preventDefault();
   const snapshot = captureDesign(document.querySelector('#final-page'));
   projectName = snapshot.name;
-  openDialog('Your coding prompt', 'This template uses your current design. Fill in the brackets, then copy it into your preferred AI coding tool or save it as a text file.', codingPrompt(snapshot));
+  openDialog('Your coding prompt', 'The highlighted fields are yours to change. Fill them in, then copy or save the prompt. Your palette, fonts, and button styles are already included.', codingPrompt(snapshot));
 });

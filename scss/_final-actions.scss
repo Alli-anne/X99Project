@@ -21,3 +21,15 @@
 }
 #final-page.shared-board { padding: 0 !important; overflow: hidden; min-height: 0; }
 #print-design { position: fixed !important; left: -100000px; top: 0; }
+
+#prompt-fields {
+  white-space: pre-wrap; overflow-wrap: anywhere;
+  font: 14px/2 monospace; padding: 16px; border: 1px solid #d6c5c7; border-radius: 10px;
+  background: white;
+  .prompt-blank {
+    max-width: 100%; border: 1px solid #b28b22; border-radius: 5px; padding: 5px 8px;
+    background: #fff2b3; color: #352c16; font: inherit;
+    &::placeholder { color: #68541d; opacity: 1; }
+    &:focus { outline: 3px solid #31574d; outline-offset: 2px; }
+  }
+}

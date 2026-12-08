@@ -34,6 +34,7 @@ if (board) {
     node.style.width = `${item.size}px`;
     node.style.height = `${item.type === 'line' ? 12 : item.size}px`;
     node.style.transform = `translate(${item.x}px, ${item.y}px)`;
+    node.style.filter = item.filter || 'none';
     if (item.type === 'image') node.style.height = 'auto';
     if (hasText(item)) {
       node.style.height = 'auto';
@@ -152,6 +153,7 @@ if (board) {
       });
     });
     if (panel) select(selectedId);
+    document.dispatchEvent(new CustomEvent('x99-elements-rendered'));
   }
 
   if (trigger) {

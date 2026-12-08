@@ -204,3 +204,19 @@ body.draw-mode {
   }
 
 }
+
+#element-shadow {
+  width: auto;
+  margin: 12px 0;
+  padding: 8px 12px;
+  border: 1px solid #bba292;
+  border-radius: 8px;
+  background: #fff;
+  color: #514247;
+  font: 600 13px/1.4 Arial, sans-serif;
+  cursor: pointer;
+  &::before { content: '○'; margin-right: 7px; }
+  &[aria-pressed='true'] { background: #514247; color: #fff; }
+  &[aria-pressed='true']::before { content: '✓'; }
+  &:focus-visible { outline: 2px solid #245acf; outline-offset: 3px; }
+}

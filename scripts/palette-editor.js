@@ -1,4 +1,7 @@
+import { loadDesignOptions, nextPalette } from './design-options.js';
+import { designReady } from './generate-design.js';
 import { reorderUnlocked } from './palette-order.js';
+await designReady;
 const paletteKey = 'x99-palette-colors';
 const locksKey = 'x99-palette-locks';
 const extrasKey = 'x99-palette-extra-colors';
@@ -164,7 +167,7 @@ function derivedExtraColor(index, palette) {
 }
 
 function paletteTextColor(background, colors) {
-  const candidates = roles.map((role) => colors[role]);
+  const candidates = [...roles.map(role => colors[role]), ...Object.values(readExtraColors())];
   return candidates.sort((first, second) =>
     contrastRatio(second, background) - contrastRatio(first, background)
   )[0];
@@ -257,7 +260,7 @@ function normalizeColor(value) {
 }
 
 function blackOrWhite(hex) {
-  return luminance(hex) > 0.45 ? '#000000' : '#ffffff';
+  return luminance(hex) > 0.179 ? '#000000' : '#ffffff';
 }
 
 function applyPalette(palette, save = true) {
@@ -289,8 +292,9 @@ function applyPalette(palette, save = true) {
     board.querySelectorAll('.btn').forEach((button, index) => {
       const role = buttonRoles[index] || roles[index % 3];
       button.dataset.colorRole = role;
-      button.style.backgroundColor = allColors[role] || colors[roles[index % 3]];
-      button.style.color = paletteTextColor(button.style.backgroundColor, colors);
+      const background = allColors[role] || colors[roles[index % 3]];
+      button.style.backgroundColor = background;
+      button.style.color = paletteTextColor(background, colors);
     });
   }
 
@@ -303,14 +307,13 @@ function applyPalette(palette, save = true) {
   return colors;
 }
 
-function randomPalette() {
-  const current = readPalette();
+async function randomPalette() {
+  const current = paletteSnapshot().palette;
   const locks = readLocks();
-  const choices = fallbackPalettes.filter((palette) =>
-    !current || palette.primary !== current.primary
-  );
-  const next = choices[Math.floor(Math.random() * choices.length)] || fallbackPalettes[0];
-  const nextPalette = {
+  const options = await loadDesignOptions();
+  const chosen = nextPalette(options.palettes);
+  const next = chosen.colors;
+  const result = {
     ...next,
     primary: locks.primary
       ? (current?.primary || sessionStorage.getItem('x99-main-color') || next.primary)
@@ -318,14 +321,14 @@ function randomPalette() {
     background: next.background
   };
   roles.forEach((role) => {
-    if (locks[role] && current?.[role]) nextPalette[role] = current[role];
+    if (locks[role] && current?.[role]) result[role] = current[role];
   });
   const extraColors = readExtraColors();
   Object.keys(extraColors).forEach((role) => {
     const index = Number(role.replace('extra-', '')) || 1;
-    nextPalette[role] = derivedExtraColor(index, nextPalette);
+    result[role] = locks[role] ? extraColors[role] : next.text || derivedExtraColor(index, result);
   });
-  return nextPalette;
+  return result;
 }
 
 swatches.forEach(bindSwatch);
@@ -481,19 +484,32 @@ removeColorButton?.addEventListener('click', () => {
   syncLockState();
 });
 
-refreshButton?.addEventListener('click', () => {
-  recordPaletteChange();
-  const next = randomPalette();
-  const extras = readExtraColors();
-  const nextExtras = Object.fromEntries(Object.keys(extras).map((role) => [role, next[role]]));
-  sessionStorage.setItem(extrasKey, JSON.stringify(nextExtras));
-  applyPalette(next);
+refreshButton?.addEventListener('click', async () => {
+  if (refreshButton.disabled) return;
+  const unlocked = swatches.some(swatch => !readLocks()[swatch.dataset.colorRole]);
+  if (!unlocked) {
+    accessibilityWarning.hidden = false;
+    accessibilityWarning.textContent = 'Unlock a color to try another palette.';
+    return;
+  }
+  refreshButton.disabled = true;
+  try {
+    const next = await randomPalette();
+    recordPaletteChange();
+    const extras = readExtraColors();
+    sessionStorage.setItem(extrasKey, JSON.stringify(Object.fromEntries(Object.keys(extras).map(role => [role, next[role]]))));
+    applyPalette(next);
+  } catch (error) {
+    accessibilityWarning.hidden = false;
+    accessibilityWarning.textContent = error.message + ' Please try again.';
+  } finally { refreshButton.disabled = false; }
 });
 
 lockButtons.forEach(bindLock);
 
 const saved = readPalette();
 if (saved) applyPalette(saved, false);
+else if (document.querySelector('#edit-page')?.designColors) applyPalette(document.querySelector('#edit-page').designColors);
 
 syncLockState();
 saveHistory();

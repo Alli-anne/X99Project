@@ -192,3 +192,15 @@
     outline-offset: 3px;
   }
 }
+
+.layout-send-back {
+  padding: 9px 12px;
+  border: 1px solid #bba292;
+  border-radius: 8px;
+  background: #fff;
+  color: #514247;
+  font: 600 14px/1.4 Arial, sans-serif;
+  cursor: pointer;
+  &:disabled { opacity: .5; cursor: default; }
+}
+.layout-layer-status { font-size: 13px; line-height: 1.4; }
